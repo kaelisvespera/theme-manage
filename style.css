@@ -1448,3 +1448,46 @@
 .tm-tree-fold-control-group button:active {
     transform: scale(0.96);
 }
+
+/* 先保证主题名称可读；抽屉窄时才将标签和操作移到下方。 */
+#theme-manager-panel .theme-content { container-type: inline-size; }
+#theme-manager-panel .theme-item-name-text {
+    min-inline-size: 0;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+}
+#theme-manager-panel .theme-item-tag-pill {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+#theme-manager-panel.batch-edit-mode .theme-item-buttons { display: none !important; }
+@container (max-width: 540px) {
+    #theme-manager-panel .theme-content .theme-list > .theme-item {
+        flex-wrap: wrap !important;
+        padding-block: 7px;
+    }
+    #theme-manager-panel .theme-content .theme-item-name {
+        flex: 0 0 100% !important;
+        box-sizing: border-box;
+        padding-inline-end: 0;
+        justify-content: space-between !important;
+    }
+    #theme-manager-panel .theme-item-tags {
+        flex: 0 1 auto !important;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+        margin-inline: 0 auto !important;
+    }
+    #theme-manager-panel .theme-item-buttons {
+        margin-inline-start: auto;
+        max-inline-size: 100%;
+        flex-wrap: wrap;
+    }
+    #theme-manager-panel .theme-item-buttons button {
+        min-inline-size: 28px;
+        min-block-size: 28px;
+    }
+}

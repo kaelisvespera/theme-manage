@@ -2,7 +2,7 @@
     'use strict';
 
     // === [TM-TRACE] 全局移动端诊断日志捕获系统 (专为手机端调试打造) ===
-    const EXTENSION_VERSION = '2.8.13';
+    const EXTENSION_VERSION = '2.8.14';
     if (typeof window !== 'undefined' && !window.__TM_HOOKED__) {
         window.__TM_HOOKED__ = true;
         window.__TM_TRACE_LOGS__ = [];
@@ -233,9 +233,6 @@
                 console.log(`[Theme Manager] 启动早期极速切换主题至: ${themeToApply}`);
                 originalSelect.value = themeToApply;
                 originalSelect.dispatchEvent(new Event('change', { bubbles: true }));
-                if (window.jQuery) {
-                    try { $(originalSelect).trigger('change'); } catch (e) {}
-                }
             }
 
             // 延迟应用背景，避免阻塞渲染
@@ -253,33 +250,24 @@
         }
     }
 
-    // 早期轮询：一旦原生 select 可用且 SillyTavern 上下文已就绪，立即执行主题切换
-    const earlyAutoThemeInterval = setInterval(() => {
-        const originalSelect = document.querySelector('#themes');
-        if (originalSelect && window.SillyTavern?.getContext) {
-            clearInterval(earlyAutoThemeInterval);
-            if (!autoThemeApplied) {
-                autoThemeApplied = true;
-                try {
-                    const settings = JSON.parse(localStorage.getItem('themeManager_autoTheme'));
-                    applyEarlyAutoTheme(originalSelect, settings);
-                } catch (e) {
-                    console.error('[Theme Manager] 早期读取自动主题配置失败:', e);
-                }
+    // 共享一个递增间隔的就绪探测；未挂载的宿主不会永久轮询。
+    let bootAttempts = 0;
+    async function bootThemeManager() {
+        if (document.querySelector('#theme-manager-panel')) return;
+        const originalSelect = document.querySelector('select#themes');
+        const updateButton = document.getElementById('ui-preset-update-button');
+        const saveAsButton = document.getElementById('ui-preset-save-button');
+        const ready = originalSelect && window.SillyTavern?.getContext;
+        if (ready && !autoThemeApplied && originalSelect.options.length) {
+            autoThemeApplied = true;
+            try {
+                applyEarlyAutoTheme(originalSelect, JSON.parse(localStorage.getItem('themeManager_autoTheme')));
+            } catch (e) {
+                console.error('[Theme Manager] 早期读取自动主题配置失败:', e);
             }
         }
-    }, 50);
 
-    const initInterval = setInterval(async () => {
-        const originalSelect = document.querySelector('#themes');
-        const updateButton = document.querySelector('#ui-preset-update-button');
-        const saveAsButton = document.querySelector('#ui-preset-save-button');
-
-        if (originalSelect && updateButton && saveAsButton && window.SillyTavern?.getContext && !document.querySelector('#theme-manager-panel')) {
-            console.log("Theme Manager (v23.0 Final Stable): 初始化...");
-            clearInterval(initInterval);
-            autoThemeApplied = true; // 确保不重复触发早期检测
-
+        if (ready && updateButton && saveAsButton) {
             try {
                 const { getRequestHeaders, showLoader, hideLoader, callGenericPopup, eventSource, eventTypes } = SillyTavern.getContext();
 
@@ -297,7 +285,9 @@
                            str.includes('syncThemeForCurrentContext');
                 }
 
+                let useNativeContextThemeSync = false;
                 function neutralizeContextThemeSync(target) {
+                    if (useNativeContextThemeSync) return;
                     const es = target || (typeof SillyTavern !== 'undefined' && SillyTavern.getContext ? SillyTavern.getContext().eventSource : null);
                     if (!es) return;
                     const eventMaps = [es.events, es._events].filter(m => m && typeof m === 'object');
@@ -333,10 +323,6 @@
                     });
                 }
 
-                if (eventSource) {
-                    neutralizeContextThemeSync(eventSource);
-                    hookEventSource(eventSource);
-                }
                 const FAVORITES_KEY = 'themeManager_favorites';
                 const COLLAPSE_KEY = 'themeManager_collapsed';
                 const THEME_TAGS_KEY = 'themeManager_themeTags';
@@ -443,7 +429,12 @@
                 }
 
                 const baseDir = import.meta.url.substring(0, import.meta.url.lastIndexOf('/') + 1);
-                const themeCoreModule = await import(`${baseDir}modules/theme-core.js?v=2.8.13`);
+                const themeCoreModule = await import(`${baseDir}modules/theme-core.js?v=2.8.14`);
+                useNativeContextThemeSync = await themeCoreModule.hasNativeContextThemeSync();
+                if (eventSource && !useNativeContextThemeSync) {
+                    neutralizeContextThemeSync(eventSource);
+                    hookEventSource(eventSource);
+                }
                 const { getSolidRgbFromCssVar, getAdaptivePopoverBg, DEFAULT_THEME_PROPS, normalizeThemeObject } = themeCoreModule;
 
 
@@ -541,7 +532,7 @@
                     isSwitchingTheme
                 } = themeCore;
 
-                const { createTagManager } = await import(`${baseDir}modules/tag-manager.js?v=2.8.13`);
+                const { createTagManager } = await import(`${baseDir}modules/tag-manager.js?v=2.8.14`);
                 const tagManager = createTagManager({
                     getValidInstalledThemeNames,
                     getAllParsedThemes: () => allParsedThemes
@@ -657,17 +648,6 @@
                     const div = document.createElement('div');
                     div.appendChild(document.createTextNode(str));
                     return div.innerHTML;
-                }
-
-                function getScrollParent(node) {
-                    if (node === null) return window;
-                    if (node.scrollHeight > node.clientHeight) {
-                        const overflowY = window.getComputedStyle(node).overflowY;
-                        if (overflowY === 'auto' || overflowY === 'scroll') {
-                            return node;
-                        }
-                    }
-                    return getScrollParent(node.parentNode);
                 }
 
                 const _themeCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -1267,7 +1247,7 @@
                         if (originalSelect && originalSelect.options) {
                             const pu = typeof getPowerUser === 'function' ? getPowerUser() : null;
                             const lastActive = localStorage.getItem('themeManager_lastActiveTheme');
-                            const activeVal = (lastActive && serverThemeNames.has(lastActive)) ? lastActive : (pu?.theme || originalSelect.value || '');
+                            const activeVal = (!useNativeContextThemeSync && lastActive && serverThemeNames.has(lastActive)) ? lastActive : (pu?.theme || originalSelect.value || '');
                             if (activeVal && serverThemeNames.has(activeVal) && originalSelect.value !== activeVal) {
                                 const prevSuspend = _suspendObserver;
                                 _suspendObserver = true;
@@ -1537,53 +1517,17 @@
                     return true;
                 }
 
-                function checkScrollLoad() {
-                    if (listMode !== 'scroll') return;
-                    if (renderedCount >= filteredThemes.length) return;
-
-                    const rect = contentWrapper.getBoundingClientRect();
-                    const scrollParent = getScrollParent(contentWrapper);
-                    let isNearBottom = false;
-
-                    if (scrollParent === window) {
-                        isNearBottom = rect.bottom - window.innerHeight < 150;
-                    } else {
-                        const parentRect = scrollParent.getBoundingClientRect();
-                        isNearBottom = rect.bottom - parentRect.bottom < 150;
-                    }
-
-                    if (isNearBottom) {
-                        renderNextChunk();
-                        setTimeout(checkScrollLoad, 100);
-                    }
-                }
-
-                let scrollListenerAttached = false;
-                function initListScrollListener() {
-                    if (scrollListenerAttached) return;
-                    const scrollParent = getScrollParent(contentWrapper);
-                    if (scrollParent) {
-                        scrollParent.addEventListener('scroll', () => {
-                            if (listMode !== 'scroll') return;
-                            
-                            // Check if the bottom of contentWrapper is near the bottom of scrollParent
-                            const rect = contentWrapper.getBoundingClientRect();
-                            let isNearBottom = false;
-                            
-                            if (scrollParent === window) {
-                                isNearBottom = rect.bottom - window.innerHeight < 150;
-                            } else {
-                                const parentRect = scrollParent.getBoundingClientRect();
-                                isNearBottom = rect.bottom - parentRect.bottom < 150;
-                            }
-                            
-                            if (isNearBottom) {
-                                renderNextChunk();
-                            }
-                        }, { passive: true });
-                        scrollListenerAttached = true;
-                    }
-                }
+                // 哨兵随实际可见列表移动，不在抽屉滚动时反复读取布局。
+                const listEnd = document.createElement('div');
+                listEnd.style.height = '1px';
+                listEnd.setAttribute('aria-hidden', 'true');
+                const listObserver = new IntersectionObserver(entries => {
+                    if (!entries.some(entry => entry.isIntersecting) || listMode !== 'scroll'
+                        || !listEnd.isConnected || renderedCount >= filteredThemes.length) return;
+                    listObserver.unobserve(listEnd);
+                    renderNextChunk();
+                    if (renderedCount < filteredThemes.length) listObserver.observe(listEnd);
+                }, { rootMargin: '0px 0px 150px' });
 
                 // 创建可复用的主题项模板（只执行一次 innerHTML 解析）
                 function getThemeItemTemplate() {
@@ -1630,6 +1574,7 @@
 
                     // 设置主题名
                     nameSpan.textContent = theme.display;
+                    nameSpan.title = theme.display;
 
                     // 设置使用次数
                     if (showUsageCount && usageCount[theme.value]) {
@@ -1800,6 +1745,8 @@
                     // 清空旧缓存和旧列表
                     themeItemMap.clear();
                     _activeThemeItem = null;
+                    listObserver.unobserve(listEnd);
+                    listEnd.remove();
                     const oldList = contentWrapper.querySelector('.theme-list');
                     if (oldList) oldList.remove();
 
@@ -1887,9 +1834,10 @@
                         contentWrapper.scrollTop = savedScroll;
                         updateActiveState();
 
-                        // 延时检测，确保如果首屏没有撑满则继续自动加载下一页
-                        setTimeout(checkScrollLoad, 100);
-                        initListScrollListener();
+                        if (renderedCount < filteredThemes.length) {
+                            contentWrapper.appendChild(listEnd);
+                            listObserver.observe(listEnd);
+                        }
                     }
                 }
 
@@ -2862,7 +2810,7 @@
                 let performBatchRename = () => {};
                 let openBatchRenamePopup = () => {};
                 try {
-                    const { initBatchRename } = await import(`${baseDir}modules/batch-rename.js?v=2.8.13`);
+                    const { initBatchRename } = await import(`${baseDir}modules/batch-rename.js?v=2.8.14`);
                     const batchRenameModule = initBatchRename({
                         getSelectedForBatch: () => selectedForBatch,
                         clearSelectedForBatch: () => {
@@ -2905,7 +2853,7 @@
 
                 let performBatchDelete = () => {};
                 try {
-                    const { initBatchDelete } = await import(`${baseDir}modules/batch-delete.js?v=2.8.13`);
+                    const { initBatchDelete } = await import(`${baseDir}modules/batch-delete.js?v=2.8.14`);
                     const batchDeleteModule = initBatchDelete({
                         getSelectedForBatch: () => selectedForBatch,
                         clearSelectedForBatch: () => selectedForBatch.clear(),
@@ -2958,7 +2906,7 @@
                 let openCustomImportModal = () => {};
                 let triggerFullImport = () => {};
 
-                const { initBackupManager, BACKUP_MODULE_DEFS } = await import(`${baseDir}modules/backup-manager.js?v=2.8.13`);
+                const { initBackupManager, BACKUP_MODULE_DEFS } = await import(`${baseDir}modules/backup-manager.js?v=2.8.14`);
                 const backupModule = initBackupManager({
                     getAllThemesFromAPI,
                     apiRequest,
@@ -3009,7 +2957,7 @@
                 let openSettingsPopup = () => {};
 
                 try {
-                    const { initSettingsManager } = await import(`${baseDir}modules/settings-manager.js?v=2.8.13`);
+                    const { initSettingsManager } = await import(`${baseDir}modules/settings-manager.js?v=2.8.14`);
                     const smModule = initSettingsManager({
                         settingsKeysToSync,
                         callGenericPopup,
@@ -3309,7 +3257,7 @@
                 // ========= 替换卡图/头像按钮注入 (模块化: modules/avatar-replace.js) =========
                 // ==========================================================
                 try {
-                    const { initAvatarReplace } = await import(`${baseDir}modules/avatar-replace.js?v=2.8.13`);
+                    const { initAvatarReplace } = await import(`${baseDir}modules/avatar-replace.js?v=2.8.14`);
                     const avatarReplaceModule = initAvatarReplace({
                         ENABLE_REPLACE_AVATAR_BTN_KEY,
                         toastr
@@ -3354,7 +3302,7 @@
                 let getSmartRecommendedThemes = () => [];
 
                 try {
-                    const { initColorTransfer } = await import(`${baseDir}modules/color-transfer.js?v=2.8.13`);
+                    const { initColorTransfer } = await import(`${baseDir}modules/color-transfer.js?v=2.8.14`);
                     const colorModule = initColorTransfer({
                         getAllParsedThemes: () => allParsedThemes,
                         allThemeObjectsMap,
@@ -3523,7 +3471,7 @@
                 let handleBatchThemeImport = () => {};
 
                 try {
-                    const { initThemeImport } = await import(`${baseDir}modules/theme-import.js?v=2.8.13`);
+                    const { initThemeImport } = await import(`${baseDir}modules/theme-import.js?v=2.8.14`);
                     const themeImportModule = initThemeImport({
                         loadThemeTags,
                         saveThemeTags,
@@ -3655,7 +3603,7 @@
 
                 let aiGroupModule = null;
                 try {
-                    const { initAiGroup } = await import(`${baseDir}modules/ai-group.js?v=2.8.13`);
+                    const { initAiGroup } = await import(`${baseDir}modules/ai-group.js?v=2.8.14`);
                     aiGroupModule = initAiGroup({
                         loadThemeTags,
                         saveThemeTags,
@@ -3679,7 +3627,7 @@
                 }
 
                 try {
-                    const { initAutoGroup, AUTO_GROUP_STOPWORDS, isTextMatchingCompositeSearch, sanitizeThemeTitle } = await import(`${baseDir}modules/auto-group.js?v=2.8.13`);
+                    const { initAutoGroup, AUTO_GROUP_STOPWORDS, isTextMatchingCompositeSearch, sanitizeThemeTitle } = await import(`${baseDir}modules/auto-group.js?v=2.8.14`);
                     const autoGroupModule = initAutoGroup({
                         loadThemeTags,
                         saveThemeTags,
@@ -3723,7 +3671,7 @@
                 let openTagRemovalPopup = () => {};
 
                 try {
-                    const { initTagUI } = await import(`${baseDir}modules/tag-ui.js?v=2.8.13`);
+                    const { initTagUI } = await import(`${baseDir}modules/tag-ui.js?v=2.8.14`);
                     const tagUiModule = initTagUI({
                         loadThemeTags,
                         saveThemeTags,
@@ -4219,21 +4167,12 @@
                     }
                 });
 
-                contentWrapper.addEventListener('scroll', () => {
-                    if (listMode !== 'scroll') return;
-                    if (contentWrapper.scrollHeight - contentWrapper.scrollTop - contentWrapper.clientHeight < 120) {
-                        renderNextChunk();
-                    }
-                }, { passive: true });
-
                 originalSelect.addEventListener('change', (event) => {
                     const newThemeName = event.target.value;
                     if (!newThemeName) return;
 
                     const switching = (typeof isSwitchingTheme === 'function') ? isSwitchingTheme() : false;
-                    const err = new Error();
-                    const stack = err.stack ? err.stack.split('\n').slice(2).join('\n') : '';
-                    console.log(`[TM-TRACE] [SELECT-CHANGE] target.value="${newThemeName}", switching=${switching}\nCall Stack:\n${stack}`);
+                    console.log('[TM-TRACE] [SELECT-CHANGE]', newThemeName, switching);
 
                     // 若是由外部/用户在原生下拉框直接选择主题（非 applyThemeDirect 程序内触发），统一走纯净切换引擎
                     if (!switching) {
@@ -4402,7 +4341,7 @@
 
                 try {
                     const baseDir = import.meta.url.substring(0, import.meta.url.lastIndexOf('/') + 1);
-                    const { initCharacterBinding } = await import(`${baseDir}modules/character-binding.js?v=2.8.13`);
+                    const { initCharacterBinding } = await import(`${baseDir}modules/character-binding.js?v=2.8.14`);
                     const cbModule = initCharacterBinding({
                         CHARACTER_THEME_BINDINGS_KEY,
                         loadThemeTags,
@@ -4428,7 +4367,7 @@
                 let autoModule = null;
                 try {
                     const baseDir = import.meta.url.substring(0, import.meta.url.lastIndexOf('/') + 1);
-                    const { initAutoTheme } = await import(`${baseDir}modules/auto-theme.js?v=2.8.13`);
+                    const { initAutoTheme } = await import(`${baseDir}modules/auto-theme.js?v=2.8.14`);
                     autoModule = initAutoTheme({
                         AUTO_THEME_KEY,
                         THEME_DAY_NIGHT_PAIRS_KEY,
@@ -4461,7 +4400,7 @@
                 async function initBackgroundEnhancements() {
                     try {
                         const baseDir = import.meta.url.substring(0, import.meta.url.lastIndexOf('/') + 1);
-                        const { initBackgroundEnhancements: initBg } = await import(`${baseDir}modules/background-batch.js?v=2.8.13`);
+                        const { initBackgroundEnhancements: initBg } = await import(`${baseDir}modules/background-batch.js?v=2.8.14`);
                         if (typeof initBg === 'function') {
                             initBg({ getRequestHeaders, showLoader, hideLoader, limitConcurrency });
                         }
@@ -4489,13 +4428,14 @@
                         const pu = typeof getPowerUser === 'function' ? getPowerUser() : null;
                         const lastActive = localStorage.getItem('themeManager_lastActiveTheme');
                         console.log(`[TM-TRACE] [CHAT_CHANGED] fired. select.value="${originalSelect?.value}", pu.theme="${pu?.theme}", lastActive="${lastActive}"`);
-                        if (lastActive && (stKnownThemes?.has(lastActive) || allThemeObjectsMap?.has(lastActive))) {
+                        if (!useNativeContextThemeSync && lastActive && (stKnownThemes?.has(lastActive) || allThemeObjectsMap?.has(lastActive))) {
                             const isMismatch = (originalSelect && originalSelect.value !== lastActive) || (pu && pu.theme !== lastActive);
                             if (isMismatch) {
                                 console.log(`[TM-TRACE] [CHAT_CHANGED_RESTORE] 检测到原生环境上下文切聊导致美化脱节 (select="${originalSelect?.value}", pu="${pu?.theme}"), 权威重新应用: "${lastActive}"`);
                                 applyThemeDirect(lastActive);
                             }
                         }
+                        if (useNativeContextThemeSync) updateActiveState();
                         const currentTheme = originalSelect?.value || pu?.theme || lastActive || '';
                         const boundBg = themeBackgroundBindings[currentTheme];
                         if (boundBg) {
@@ -4504,7 +4444,7 @@
                         }
                     };
 
-                    if (typeof eventSource.makeFirst === 'function') {
+                    if (!useNativeContextThemeSync && typeof eventSource.makeFirst === 'function') {
                         eventSource.makeFirst(eventTypes.CHAT_CHANGED, onChatChangedHandler);
                     } else {
                         eventSource.on(eventTypes.CHAT_CHANGED, onChatChangedHandler);
@@ -4519,7 +4459,7 @@
                         if (character && character.avatar) {
                             console.log(`[Theme Manager Debug] CHARACTER_SELECTED avatar:`, character.avatar);
                             // 短延时确保上下文就绪
-                            setTimeout(() => applyBoundThemeForCharacter(character.avatar), 100);
+                            setTimeout(() => applyBoundThemeForCharacter?.(character.avatar), 100);
                         } else {
                             console.log(`[Theme Manager Debug] CHARACTER_SELECTED: no character or avatar. ID:`, characterId);
                         }
@@ -4556,7 +4496,7 @@
                         // === 加载独立的 avatar-settings.js 头像高级调整脚本 ===
                         const baseDir = import.meta.url.substring(0, import.meta.url.lastIndexOf('/') + 1);
                         const avatarScript = document.createElement('script');
-                        avatarScript.src = `${baseDir}avatar-settings.js?v=${Date.now()}`;
+                        avatarScript.src = `${baseDir}avatar-settings.js?v=${EXTENSION_VERSION}`;
                         avatarScript.defer = true;
                         document.head.appendChild(avatarScript);
 
@@ -4564,7 +4504,7 @@
                         const firstRunShownKey = 'themeManager_firstRunNotificationShown';
                         if (!localStorage.getItem(firstRunShownKey)) {
                             const firstRunScript = document.createElement('script');
-                            firstRunScript.src = `${baseDir}first-run.js?v=${Date.now()}`;
+                            firstRunScript.src = `${baseDir}first-run.js?v=${EXTENSION_VERSION}`;
                             firstRunScript.defer = true;
                             document.head.appendChild(firstRunScript);
                         }
@@ -4574,7 +4514,10 @@
             } catch (error) {
                 console.error("Theme Manager: 初始化过程中发生错误:", error);
             }
+        } else if (++bootAttempts < 180) {
+            setTimeout(bootThemeManager, bootAttempts < 20 ? 100 : 500);
         }
-    }, 250);
+    }
+    void bootThemeManager();
 })();
 

@@ -92,25 +92,20 @@ export function getAdaptivePopoverBg() {
 }
 
 let _powerUserModule = null;
-async function loadNativePowerUserModule() {
-    if (_powerUserModule) return _powerUserModule;
-    try {
-        _powerUserModule = await import('/scripts/power-user.js');
-    } catch (e) {
-        try {
-            _powerUserModule = await import('../../../../power-user.js');
-        } catch (err) {
+let nativePowerUserPromise;
+function loadNativePowerUserModule() {
+    return nativePowerUserPromise ??= import('/scripts/power-user.js')
+        .catch(() => import('../../../../power-user.js'))
+        .then(module => _powerUserModule = module)
+        .catch(err => {
             console.warn('[Theme Manager] 无法加载 power-user.js 模块:', err);
-        }
-    }
-    if (_powerUserModule && _powerUserModule.power_user && typeof window !== 'undefined') {
-        window.power_user = _powerUserModule.power_user;
-    }
-    return _powerUserModule;
+            return null;
+        });
 }
 
-// 提前异步触发加载
-loadNativePowerUserModule();
+export async function hasNativeContextThemeSync() {
+    return typeof (await loadNativePowerUserModule())?.applyGlobalTheme === 'function';
+}
 
 let _applyDirectFallback = null;
 
@@ -181,7 +176,7 @@ export function getPowerUser() {
             }
         } catch (e) {}
     }
-    if (pu) installThemePropertyInterceptor(pu);
+    if (pu && typeof _powerUserModule?.applyGlobalTheme !== 'function') installThemePropertyInterceptor(pu);
     return pu;
 }
 
@@ -924,14 +919,6 @@ export function initThemeCore(options) {
         console.log(`[TM-TRACE] [TRIGGER-CHANGE] selectEl.value="${selectEl.value}", selectedIndex=${selectEl.selectedIndex}`);
         console.log(`[Theme Manager] 触发展示与原生 change 事件, 当前选中值: ${selectEl.value}`);
         selectEl.dispatchEvent(new Event('change', { bubbles: true }));
-        if (typeof window !== 'undefined' && window.jQuery) {
-            try {
-                $(selectEl).trigger('change');
-                console.log('[Theme Manager] jQuery $(#themes).trigger("change") 执行成功');
-            } catch (e) {
-                console.error('[Theme Manager Error] jQuery trigger("change") 失败:', e);
-            }
-        }
     }
 
     function deduplicateSelectOptions(selectEl) {
@@ -1081,7 +1068,7 @@ export function initThemeCore(options) {
                 pu.custom_css = customCss;
             }
             const editorEl = document.querySelector('#customCSS') || document.querySelector('#style_custom_content') || document.querySelector('#custom_style');
-            if (editorEl) {
+            if (editorEl && editorEl.value !== customCss) {
                 editorEl.value = customCss;
                 if (editorEl.CodeMirror && typeof editorEl.CodeMirror.setValue === 'function') {
                     editorEl.CodeMirror.setValue(customCss);
@@ -1097,7 +1084,7 @@ export function initThemeCore(options) {
                 customStyleTag.setAttribute('id', 'custom-style');
                 document.head.appendChild(customStyleTag);
             }
-            customStyleTag.innerHTML = customCss;
+            if (customStyleTag.textContent !== customCss) customStyleTag.textContent = customCss;
 
             // 2. 触发原生 select 联动，此时内存与 DOM 已完全就绪
             if (select) {
@@ -1113,7 +1100,7 @@ export function initThemeCore(options) {
             // 原生 triggerSelectChange 触发 ST 内置 applyTheme，可能用原生陈旧闭包数据覆盖属性
             // 此处显式重新强制覆盖回写自定义 CSS 与各核心控件，确保 100% 生效且不被任何旧数据回退篡改
             if (pu) pu.custom_css = customCss;
-            if (editorEl) {
+            if (editorEl && editorEl.value !== customCss) {
                 editorEl.value = customCss;
                 if (editorEl.CodeMirror && typeof editorEl.CodeMirror.setValue === 'function') {
                     editorEl.CodeMirror.setValue(customCss);
@@ -1123,7 +1110,7 @@ export function initThemeCore(options) {
                 }
             }
             if (customStyleTag) {
-                customStyleTag.innerHTML = customCss;
+                if (customStyleTag.textContent !== customCss) customStyleTag.textContent = customCss;
             }
 
             // 【核心修复】显式同步高级布尔开关与样式类
