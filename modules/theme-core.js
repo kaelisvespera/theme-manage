@@ -107,6 +107,75 @@ export async function hasNativeContextThemeSync() {
     return typeof (await loadNativePowerUserModule())?.applyGlobalTheme === 'function';
 }
 
+/** Repair only the open TT context, never other chat files or valid bindings. */
+export function initNativeThemeBindingRepair({ originalSelect, getContext, readThemes }) {
+    let pendingCatalog;
+    const activeContext = () => {
+        const ctx = getContext();
+        const pu = _powerUserModule?.power_user;
+        if (!pu?.theme_bindings || typeof ctx.saveSettingsDebounced !== 'function') return null;
+        const group = ctx.groupId;
+        const entity = group || ctx.characters?.[ctx.characterId]?.avatar;
+        const id = ctx.getCurrentChatId?.();
+        return {
+            ctx, pu, entity, group, id,
+            chat: id && typeof ctx.saveMetadata === 'function' ? ctx.chatMetadata : null,
+            bindings: entity ? (group ? pu.theme_bindings.groups : pu.theme_bindings.characters) : null,
+        };
+    };
+    const hasName = name => typeof name === 'string' && name.length > 0;
+    const names = s => [s.chat?.theme, s.bindings?.[s.entity], s.pu.theme_fallback];
+    const nativeNames = () => new Set(Array.from(originalSelect.options, o => o.value).filter(hasName));
+
+    return async function repairNativeThemeBindings(reapply = false) {
+        try {
+            const start = activeContext();
+            const options = nativeNames();
+            if (!start || !options.size || !names(start).some(n => hasName(n) && !options.has(n))) return false;
+
+            // The select is edited optimistically by the manager. Confirm absence on disk.
+            pendingCatalog ??= Promise.resolve().then(readThemes).finally(() => { pendingCatalog = null; });
+            const catalog = await pendingCatalog;
+            if (!Array.isArray(catalog) || !catalog.length || !catalog.every(t => hasName(t?.name))) return false;
+            const current = activeContext();
+            if (!current || current.chat !== start.chat || current.id !== start.id ||
+                current.entity !== start.entity || current.group !== start.group) return false;
+
+            const available = nativeNames();
+            const stored = new Set(catalog.map(t => t.name));
+            const missing = n => hasName(n) && !stored.has(n) && !available.has(n);
+            const usable = n => available.has(n) && stored.has(n);
+            const fallback = [current.pu.theme, ...available].find(usable);
+            if (!fallback) return false;
+
+            const [chatTheme, entityTheme, globalTheme] = names(current);
+            const clearChat = missing(chatTheme);
+            const clearEntity = missing(entityTheme);
+            const repairDefault = missing(globalTheme) || (!hasName(globalTheme) &&
+                (clearChat || clearEntity) && [chatTheme, entityTheme].every(n => !hasName(n) || missing(n)));
+            if (!clearChat && !clearEntity && !repairDefault) return false;
+
+            if (clearChat) delete current.chat.theme;
+            if (clearEntity) delete current.bindings[current.entity];
+            if (repairDefault) current.pu.theme_fallback = fallback;
+            if (clearEntity || repairDefault) current.ctx.saveSettingsDebounced();
+            if (clearChat) {
+                // Call the host immediately so it queues a save for the current chat.
+                void Promise.resolve(current.ctx.saveMetadata()).catch(error => {
+                    if (!Object.hasOwn(current.chat, 'theme')) current.chat.theme = chatTheme;
+                    console.warn('[Theme Manager] 保存解除主题绑定失败:', error);
+                });
+            }
+            // APP_READY/CHAT_CHANGED already call the native resolver after our listener.
+            if (reapply && usable(current.pu.theme_fallback)) _powerUserModule.applyGlobalTheme(current.pu.theme_fallback);
+            return true;
+        } catch (error) {
+            console.warn('[Theme Manager] 未能核对失效主题绑定:', error);
+            return false;
+        }
+    };
+}
+
 let _applyDirectFallback = null;
 
 export function setApplyDirectFallback(fn) {
@@ -1264,11 +1333,12 @@ export function initThemeCore(options) {
                 try {
                     const ctx = SillyTavern.getContext();
                     if (ctx?.saveSettingsDebounced) ctx.saveSettingsDebounced();
-                    if (ctx?.chat_metadata) {
+                    // TT's native lock controls own chat bindings. A theme switch must not create one.
+                    if (typeof _powerUserModule?.applyGlobalTheme !== 'function' && ctx?.chat_metadata) {
                         ctx.chat_metadata.theme = cleanTheme.name;
                         if (typeof ctx.saveMetadataDebounced === 'function') ctx.saveMetadataDebounced();
                     }
-                    if (ctx?.chatMetadata) {
+                    if (typeof _powerUserModule?.applyGlobalTheme !== 'function' && ctx?.chatMetadata) {
                         ctx.chatMetadata.theme = cleanTheme.name;
                     }
                 } catch (e) {}

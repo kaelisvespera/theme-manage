@@ -32,7 +32,9 @@ export function initBatchDelete(config) {
         renderTagsUI,
         updateActiveState,
         toastr,
-        invalidateThemesCache
+        invalidateThemesCache,
+        useNativeContextThemeSync,
+        onDeleteSettled
     } = config;
 
     async function performBatchDelete() {
@@ -142,7 +144,7 @@ export function initBatchDelete(config) {
 
         // 5. 切换激活状态，如果被删的主题是当前激活的
         const isCurrentlyActiveDeleted = successSet.has(originalSelect.value);
-        if (isCurrentlyActiveDeleted) {
+        if (isCurrentlyActiveDeleted && !useNativeContextThemeSync) {
             const azureOption = findOptionByValue(originalSelect, 'Azure');
             const fallbackName = azureOption ? 'Azure' : (originalSelect.options[0]?.value || '');
             if (fallbackName) {
@@ -168,6 +170,7 @@ export function initBatchDelete(config) {
                     if (ctx.saveSettingsDebounced) ctx.saveSettingsDebounced();
                 }
                 invalidateThemesCache();
+                await onDeleteSettled?.();
             } catch (err) {
                 console.error('[Theme Manager] 异步批量删除物理文件异常:', err);
             }
