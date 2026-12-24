@@ -1,55 +1,24 @@
+import { T as __xT } from "./modules/textTable.js?v=2.8.16";
 (function () {
     'use strict';
-
-    // 延时执行以确保 SillyTavern 核心弹出库完全就绪
-    setTimeout(() => {
+    setTimeout(async () => {
         try {
-            if (typeof SillyTavern === 'undefined' || !SillyTavern.getContext) return;
+            if (typeof SillyTavern === 'undefined' || !SillyTavern.getContext)
+                return;
             const { callGenericPopup } = SillyTavern.getContext();
-            if (!callGenericPopup) return;
-
-            // 一经加载立即设定为已显示，防止关闭页面或刷新时重复弹出
+            if (!callGenericPopup)
+                return;
             const shownKey = 'themeManager_firstRunNotificationShown';
-            localStorage.setItem(shownKey, 'true');
-
-            // 弹窗 HTML 模板 (磨砂配合 ST 当前主题配色)
-            const popupHtml = `
-                <div class="theme-manager-first-run-popup" style="
-                    max-width: 500px;
-                    font-size: 14.5px;
-                    line-height: 1.6;
-                    color: var(--SmartThemeBodyColor);
-                    padding: 8px;
-                ">
-                    <div style="
-                        margin-bottom: 20px;
-                        border-bottom: 1px solid var(--SmartThemeBorderColor);
-                        padding-bottom: 15px;
-                    ">
-                        <h3 style="margin: 0; font-size: 18px; font-weight: 600;">须知</h3>
-                        <span style="font-size: 12px; opacity: 0.7;">首次安装运行声明</span>
-                    </div>
-                    
-                    <div style="margin-bottom: 15px; display: flex; flex-direction: column; gap: 14px;">
-                        <p style="margin: 0;">本拓展原作者为 <strong>@inkfoxxxx</strong>，原帖地址：<br>
-                        <a href="https://discord.com/channels/1291925535324110879/1415255443017699329/1415255443017699329" target="_blank" style="color: #00b0ff; text-decoration: underline;">点击前往 Discord 原帖</a></p>
-                        
-                        <p style="margin: 0;">二改不保留任何权利，一切以原作者为准。</p>
-                        
-                        <p style="margin: 0; color: #ff5252; font-weight: bold;">请注意，本拓展存在破坏性更新，已无法与原拓展兼容，请选择其中之一进行使用。</p>
-                        
-                        <p style="margin: 0;">具体更新细则请查看 DC 资源贴。</p>
-                    </div>
-                </div>
-            `;
-
-            // 调用 SillyTavern 原生弹出库显示弹窗
-            callGenericPopup(popupHtml, 'confirm', null, {
-                okButton: '已知悉',
-                cancelButton: false, // 显式传入 false 以彻底隐藏取消按钮
+            const popupHtml = __xT("pJE3lu91t8Rhm7iIyhAnvGxmC42RTvAEdi0UcyV7s0FCX0kJZoxgU1oJp0gyWmCfKLTMfLaMuO0MHGF9fMagiTPa4W09otx3dhXiUyPBKsrHZgtxoL1GrMVLsRTp0a4H3l1ZClW6RQjhPhMsLRUerkDgZJI3qG2CqoGHr0PbtNChtxQCVJ3IwF6L5nlTduAwP9-KtKsMaiTCuP1NQoGXkxxdyQQK9eNtmYJm9HX6c7zemokNQDngdaMfAk2M3_oG7ZpeG9A7Ec3yUrOTq5qSptfnMRVHjwyteYWEa6m6IKBuqonxtr2ps9cGMfupo5aXArt-HJswaFpXJIqgS7dKTMigbc7rlP_0rbu4DC_hKWd6RfGbmOw99NDWgV2KgFiv1yHVehMvYCeybHFAe5HI2za-0A4RU3v0WwkBkugtPHB0QaYBucIrUYRWK474LSMJVbv6NvMJgW1yXc0qgLbUh3O6vypiEVWEk-hlC6GcO_OWE-OtmVBk55gdIUf_fah92Rkuzycgc12Qkh2qA1pCKQEtv_0dQ-MP8bdWI3C-7AUpulkLrScVuAGpXlMreWOowPbYqt3JERIJLljH3GDNw1aDYDTNWcgf0I5GamhZvxjWYzKIfaZiLMdOV-lyJjn6SZ7MJvk9vurd81hFA6LeHB2F2l8ULdPqbQlibekWz8wKKLuK6hhA_x4vzDnGQiCm2T2jXNFfx2RLk-bFhPfvUUf1VmNzkPbHiAp-u0LJtBQxICeASPeAe5GjugpFNCVjGvqX7oAVLaJ_vGfAcfSig6J054IMy-77GN4ME2-3ilHRhIjEd3acJmUfOL0V8PVAOIQHgvutSborc-H_AEloJsxaEwlwaj21cckj5vSZeOMi3kB8UdNwWtzYQWeEiCAwXfnnrcyv2KY1omQ3r2XX51gs5yhhHxxApVA_MK-SU6qzPCL05eUE5LrvXNIB8E__sROq6WA5JhpOTx2xARy5SAp2NkgMUCRiWGvaI1ukbSiHLoPRbDGGxZbCuF6PdM3r3_g6iJnsnCFMRV4pVuHSi6lV3dzgNbbQeYhzN_ExWS8S9COIJMrDlfM9gVlLvjLTNJgjYdWe8iCGppHOP8C4kPnLLbFvtR5gPkXa6-UBO1peoBkGKKgMzKt85yPP5TcDZ33ZQRZT9iQihf0SXmVjWnLnaZRyxTjBcd4TQq5R-qT8tXYKaYEtzy1xq05Hdf8XtbvC9lM8LdGpoaRHnGcJzZN3asRj_Pk-ZK6_NcPmCqinHNsRhSAD8hCvLnCpFzSHM4vlt46-TjhnSk5Av9KTdXgoGJDxQQpqky2xtoIvU0Fi-a1BYoBBV1_O1E-tVI85Ir7GVIiRLsT1Fu3Ba6imGhb1Z2uLJE-PN_eoZudXyEe1jtQxSorlkL0y4NwUlTC9hb_VTw1whcZF2aqf5TX_mZoa9iqLPlG-aPQ5UrAiT-i5NpHsYQKa1HTxuSuJniIobC_nzFkG3_RrUaxZda1dptF9SLoDE1fQyaNJXLd9lA5WFOtoqbjQWeTy_0-PUuSSaILssLCAQncBLnwOTI2T_NwRYV__ZcMAbvOyxssEFt3U1aSa7pj1VJ3CY0ed-AF19snkLezT_RaNxSIQu19FXG5JuHP4rChs_965xGTpcn8OBvMqiBlMftsROrhPgOufFho20jNruijiaBKqq31XAQDMoI_JcSXGAIkr3bQZG0_YkvxU9UbhiYWZZWWwO56rTw8KQc9XmDoEBfeYIJR-HK3dkXQu8BAUmBiBMMUIhpM-yV-biWHTXSv8NpEINn1w_YfUF3FniWvQ_qjSwet2do11iDNkowOB3A6KwTTMbXgW7DaTQMDUQE6SIBxf6I0JWqfoMqIsp8AQyiuV6Ma-KEmrwDhDqClKF0gzuUWBIh2xTA5sKCytZMtxZOS15vJ6MYXl7HCE-g52Q_3AXDfuNQ3nB2JGL2ICI92y2B0MUYVEHfGWnKiysI19QS9KdQqObpXLMLxbk2M_5RdtPJaLlxbV-1P4IC6a2CA8JO56sAEmssR3e5Dv38PKkAak4sQxfS07_ye5A3f9o7TFOp6E5CTDVmR6mELoFAO_9fxEDPBGfDFxte0g0jk21qcY4H1aPRj1SGCkdTyArP_bD9WiTBUjnJh7BMe7V4AdjFd5D7lIth3dsLB6KPEyjcSKa5NFdufCHLzMCyEtMA6VoJdGN-ncvduWr2-8BaodLQ9G1SlyYq_W9tRJN6jlXeTU6KAEl7UC9Jp5J3zN69RzTWM6eNXImYb5Hnio5wq7YeLCnhvAR1TOZ4L019QzTtmvqOYo6dnPpRszhzVZmRKuA_lhIVcsc5qpwGmvs1RHXKWVuOcLllRm7s0eNRUg4Pa7SnF9cjf8zKWNCMsIv9c1gqJiBi_KwARVQzmtw1_UIDYDgmLRjqB_JHqsAcoq6P0Oyd1eVEA7uivRpg1WEK2dOUc7FDpeNVS4PvdTWB6528WsmO2qeN1cZv_J2YcR-zEvTJwq_cSpqHbde1TzcBZAbhwz_D-aV7NXMNlNybkD1Cuc0-59RqEjY10aQV70QvT5pU8yVHqCqkcGCmwaDFAKr74etttVSpNHTOQvuxd1BUzZOm9wEGPKpviOJf8KiZB6WajpPQgfPwehYqaHLEtEOtgPDrI-MCxMqWtwrdhVybGqrZPi9mlirtcav6gDdjBBtRvPqCmZyAsTjmR5HpuaU0wuKJx-OYaGuGBq2mRnIKQ161X-m6clQChmsvcNvHPLTKRKEWrNRcdpcYQpYq-2hs0EprRTmmFvObO_u4UllVq3hNItLs6fUZ8K8E8SclEQTF4qWKFfUr3Q8XNXUW4jkG9qFIRBybJZearMYkLg7l7JwROwIVICOZhsaqg73NpmcEtgHy6NXMlL27cSrN2jKk2t0Oq2lCB4slRcnrgq8xo_mlDbPNpooUHMKsTsTETHlFMKx8ruglteiwbbva7XrxhkfK-eHwlH2fnCqdpe-0H-q9RguXYZhilyKtJZM8UOP2fv0gUnPOKNFrcAJJyStBMXfATDaql1plyCbAd7MfN7-NaJCUm0uUxO-24-WnxsISk_sIKq2XE-AriHoSyB06mMPoYPhUdmxMjWehY18EcUk5_fbjw8LjtAcdMyP3laiYhihBlitNEcV3L1TmYDHMVFiV3fniVzZkWz80C-Ky0-X3eCO0coAbXEqClUP_CtdlY4rjj6xJsVOdE1ZLtnAhxBdjABv6OZGedQk2XnNX-qGfY0kfC3eql5PlHH8d_Ruc3zVprTLy743mWhTVIGe9sQ2fdbey6Xvm5laj-OhApojFgnkc9zxrvmGuULkPQ2GRDICkQRU9IGl_Rp9-_Tb7AcEdEr_VUeN37LCRAJjJj-JNzj8Z4JMFlMZUYVUk9vZ3ctP6YKjLY_ScaHFW_mneFO1YQ2IUvcALW_cIUrADLqU192FJVyfbFUgHAlzjlBL8DsLe_pxC9QAZwrei-yms-qabX4ewK-vll24HHQJKH_u5Wv3_fhHOgWkk8wrEwDj6D62TYSUTO2NWlspAZQWKU7KsTZC73S9DIpDRjGgoO0Yc8bIpbPmtQ4U7MszuEi8oqdRlxlfTnFPdsnR70FOiGuRLTut5qUZkY-UObuiVVYOPAVQj-r827WYo993di2VzQPOhq5lC19R4RFKbajUBv__afSRwLQYPQo-f_FX_yna2ORcI11gvyHWiNobLG1L_4pV8HR4lw_GO04jYrDZpot_kgShacEazv0PreLWvXRIs4jSolIwgH_a5HeDo5aOpaA-ECGCMaPSkAkF66TcmaCC-9asgG3gXxaXvS20s0ouTis95fQin3N5KN-W1Fg0xGUVql6mfyGd3V1KAOLTksoKsuuttJiqVP7P4A9VHsx14HBkfRDIzZdI33Es2yQF313qzdf7KoxaDv4KaQ3suiSemCrLBD6yZaxFZyUFaxT3cKo60si9RY3kiEu8C-CBjBoY-Pj4FlknGXjoaeJQuBhsx5dFijoAHVcvNOEwMshzLeAP5rzE9QiY6XCxzzXehxoiroSu2jBVfVM9sV0LGGrIesGxuh_tVKAA--hRcgF3Ply2YKoA0heiCG7nRLBB_7kHzGkn8feRo7VSyAdcmUqxYrhZQaQgbgX6Gesgb");
+            const answer = await callGenericPopup(popupHtml, 2, null, {
+                okButton: __xT("-AIsLVFO"),
+                cancelButton: false,
             });
-        } catch (error) {
-            console.error('[Theme Manager] 首次运行通知展示失败:', error);
+            if (answer === 1 || answer === true)
+                localStorage.setItem(shownKey, 'true');
+        }
+        catch (error) {
+            console.error(__xT("001_OCILPEG6X9J5CFda7lwsAO2ZuIL5T4jKB8YxcI1mLei09clPZhKFvNyycAsbY_Dy-Ch_"), error);
         }
     }, 1000);
 })();

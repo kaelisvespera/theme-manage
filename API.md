@@ -12,6 +12,8 @@
 
 当主题管理器成功加载并初始化后，会在全局 `window` 对象下注册 `themeManager` API。
 
+从 2.8.16 开始，查询接口和回调均返回快照。修改返回内容不会改写当前标签或主题。调用 `onTagsChanged` 和 `onThemeChanged` 时请保留返回的函数，组件卸载时调用它即可取消订阅。原有忽略返回值的调用仍然有效。
+
 ### 1.1 获取所有标签列表 - `getTags()`
 
 * **方法签名**：`getTags(): TagObject[]`
@@ -56,16 +58,17 @@
 
 ### 1.3 注册标签变更回调 - `onTagsChanged(callback)`
 
-* **方法签名**：`onTagsChanged(callback: (tags: TagObject[]) => void): void`
+* **方法签名**：`onTagsChanged(callback: (tags: TagObject[]) => void): () => void`
 * **参数**：
   * `callback` (function): 当标签库被更新、增加、删除或主题绑定关系改变时执行的回调函数，参数传入最新的 `TagObject[]`。
 * **调用示例**：
   ```javascript
   if (window.themeManager) {
-      window.themeManager.onTagsChanged((latestTags) => {
+      const unsubscribe = window.themeManager.onTagsChanged((latestTags) => {
           console.log("检测到标签发生变更，更新插件视图：", latestTags);
           // 在此处执行您插件的 UI 重新渲染或数据同步逻辑
       });
+      // 在组件的卸载回调中调用 unsubscribe()
   }
   ```
 

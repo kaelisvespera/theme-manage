@@ -1,111 +1,89 @@
-/**
- * modules/background-batch.js
- * 注入原生背景抽屉 - 批量删除背景功能
- */
-export function initBackgroundEnhancements({ getRequestHeaders, showLoader, hideLoader, limitConcurrency }) {
+import { T as __xT } from "./textTable.js?v=2.8.16";
+export function initBackgroundEnhancements({ getRequestHeaders, showLoader, hideLoader, limitConcurrency, getBgModule, showRefreshNotification }) {
     const bgDrawer = document.getElementById('Backgrounds');
-    if (!bgDrawer) return;
-
-    // 查找背景面板的 header 区域
+    if (!bgDrawer)
+        return;
     const headerRow = bgDrawer.querySelector('.bg-header-row-1');
-    if (!headerRow || document.getElementById('tm-bg-batch-toggle-btn')) return;
-
+    if (!headerRow || document.getElementById('tm-bg-batch-toggle-btn'))
+        return;
     let isBatchMode = false;
     const selectedBgs = new Set();
-
-    // --- 创建批量管理按钮 ---
     const batchToggleBtn = document.createElement('div');
     batchToggleBtn.id = 'tm-bg-batch-toggle-btn';
     batchToggleBtn.className = 'menu_button menu_button_icon';
-    batchToggleBtn.title = '批量删除背景';
+    batchToggleBtn.title = __xT("5vkwf4IIUjlkYjr55BGF0uzIyMOB95z7B70D5QrXYV2niyQRCGWDgx6uxEgY4g_uHVm");
     batchToggleBtn.innerHTML = '<i class="fa-solid fa-list-check"></i>';
     headerRow.appendChild(batchToggleBtn);
-
-    // --- 创建操作栏 ---
     const actionsBar = document.createElement('div');
     actionsBar.id = 'tm-bg-batch-actions-bar';
     actionsBar.style.display = 'none';
-    actionsBar.innerHTML = `
-        <button id="tm-bg-select-all-btn" class="menu_button menu_button_icon"><i class="fa-solid fa-check-double"></i>全选</button>
-        <button id="tm-bg-batch-delete-btn" class="menu_button menu_button_icon" disabled><i class="fa-solid fa-trash-can"></i>删除选中</button>
-        <span class="tm-bg-count"></span>
-    `;
-    // 插入到 #bg_tabs 之前
+    actionsBar.innerHTML = __xT("yHVwE83-yIPtrfuLXe-mKxA6rnos5G8_tB5bNvrGH1DLFLI87aGoMkGWi2WbASqVczgUHCCYJL5UvkgsML1nMaGRsRnsH1ZCM-sxxgeqQidGiDpFFtP-w0Vi-3IhK0fUuVWCbeq2lelYAlhVul77zkUH4HPNTPokd5aAYp-DRnjToovLCl0vFptWoeuQxyReI2YZQy_EIYhBiijw2r_fdfKs6YW9KoIAMrvwdoBW9YFT3xxscXjN21YRHSqmsa5RAJffWHnmsTkC-oMYGoEfFjR7DClxEs4Y3TI0EX2vQMBdTgi9OnydpRriRwkcqGpaMSxGcuqMQ9pG2lekq9rdoQSkcy3fiAr-lwbqPP0NVwv86eh7xz2qrMBUvcvUO9HsaX0G5W3KjZzGDNOxDtgGpn7XN2MARPrd_CdDEFV202n3qma1bjAUMRRPxlEjqi3xE_TP4tKjzQN0QIBFDfZsPszalTukmBtELTyCyf0MMeK5kM-2CPxrM8lvxEPbZlnz4gvQrtav6ByO3W-EFom_AQ1wEKwv85BfLsq_cSKZqt1G63r7pQYaDVglJZMpJfYZsuN-kDu7QxZZFNxQYBqUSigrHrNPFU3FCgHI6piwtKvGUKj1iroF0m66-gBtcaz07SglffymxYIHfT2uCItx5pc8GLI0gd1ilx9wpAB4qg4EU7jH-Wn7hYTKRsahmv4JiIAnrg03aRHBcG5ZyhXgU9rSylLjT61eAPjY18P3SHn0D8gPgVYxJAwBHNyX-CSpenxeWjx8d4yGAhP17CJi3UTeBZf1ERs2eyvJFL3C4R9EmVyFhSkBVt-Wp8fdhmNl0Ppsbm61_mb3Kgy91Wp");
     const bgTabs = bgDrawer.querySelector('#bg_tabs');
     if (bgTabs) {
         bgTabs.parentNode.insertBefore(actionsBar, bgTabs);
     }
-
     const selectAllBtn = actionsBar.querySelector('#tm-bg-select-all-btn');
     const deleteBtn = actionsBar.querySelector('#tm-bg-batch-delete-btn');
     const countSpan = actionsBar.querySelector('.tm-bg-count');
-
     function updateCount() {
-        countSpan.textContent = selectedBgs.size > 0 ? `已选 ${selectedBgs.size} 项` : '';
+        countSpan.textContent = selectedBgs.size > 0 ? `${__xT("-A4gxXKc")}${selectedBgs.size}${__xT("vAVyaa")}` : '';
         deleteBtn.disabled = selectedBgs.size === 0;
     }
-
-    // 给所有 .bg_example 添加 checkbox
     function injectCheckboxes(container) {
-        if (!container) return;
-        container.querySelectorAll('.bg_example').forEach(bgEl => {
-            if (bgEl.querySelector('.tm-bg-batch-checkbox')) return;
+        if (!container)
+            return;
+        const tiles = container.matches('.bg_example') ? [container] : container.querySelectorAll('.bg_example');
+        tiles.forEach(bgEl => {
+            if (bgEl.querySelector('.tm-bg-batch-checkbox'))
+                return;
             const bgFile = bgEl.getAttribute('bgfile');
-            if (!bgFile) return;
-
+            if (!bgFile)
+                return;
             const cb = document.createElement('input');
             cb.type = 'checkbox';
             cb.className = 'tm-bg-batch-checkbox';
             cb.dataset.bgfile = bgFile;
             cb.checked = selectedBgs.has(bgFile);
-
             cb.addEventListener('change', (e) => {
                 e.stopPropagation();
                 if (cb.checked) {
                     selectedBgs.add(bgFile);
                     bgEl.classList.add('tm-bg-selected');
-                } else {
+                }
+                else {
                     selectedBgs.delete(bgFile);
                     bgEl.classList.remove('tm-bg-selected');
                 }
                 updateCount();
             });
-
             cb.addEventListener('click', (e) => { e.stopPropagation(); });
             bgEl.style.position = 'relative';
             bgEl.prepend(cb);
         });
     }
-
-    // 初始注入
     const bgMenuContent = document.getElementById('bg_menu_content');
-    const bgCustomContent = document.getElementById('bg_custom_content');
-    injectCheckboxes(bgMenuContent);
-    injectCheckboxes(bgCustomContent);
-
-    // 监听背景列表变化，自动注入 checkbox 并在执行前防抖 (Debounce)
-    let bgMutTimer = null;
-    const bgMutObs = new MutationObserver(() => {
-        if (bgMutTimer) clearTimeout(bgMutTimer);
-        bgMutTimer = setTimeout(() => {
-            injectCheckboxes(bgMenuContent);
-            injectCheckboxes(bgCustomContent);
-        }, 200);
+    const bgMutObs = new MutationObserver(records => {
+        for (const record of records) {
+            for (const el of record.addedNodes) {
+                if (el.nodeType === 1)
+                    injectCheckboxes(el);
+            }
+        }
     });
-    if (bgMenuContent) bgMutObs.observe(bgMenuContent, { childList: true });
-    if (bgCustomContent) bgMutObs.observe(bgCustomContent, { childList: true });
-
-    // --- 切换批量模式 ---
     batchToggleBtn.addEventListener('click', () => {
         isBatchMode = !isBatchMode;
+        if (isBatchMode && bgMenuContent) {
+            injectCheckboxes(bgMenuContent);
+            bgMutObs.observe(bgMenuContent, { childList: true, subtree: true });
+        }
+        else {
+            bgMutObs.disconnect();
+        }
         batchToggleBtn.classList.toggle('active', isBatchMode);
-
-        // 给 bg_menu_content 和 bg_custom_content 的父容器添加模式 class
         const bgTabsPanel = bgDrawer.querySelector('#bg_tabs');
-        if (bgTabsPanel) bgTabsPanel.classList.toggle('tm-bg-batch-mode', isBatchMode);
-
+        if (bgTabsPanel)
+            bgTabsPanel.classList.toggle('tm-bg-batch-mode', isBatchMode);
         actionsBar.style.display = isBatchMode ? 'flex' : 'none';
-
         if (!isBatchMode) {
             selectedBgs.clear();
             bgDrawer.querySelectorAll('.tm-bg-selected').forEach(el => el.classList.remove('tm-bg-selected'));
@@ -113,86 +91,87 @@ export function initBackgroundEnhancements({ getRequestHeaders, showLoader, hide
             updateCount();
         }
     });
-
-    // --- 全选 ---
     selectAllBtn.addEventListener('click', () => {
         const activeTab = document.querySelector('#bg_tabs .ui-tabs-panel[aria-hidden="false"]') ||
             document.querySelector('#bg_tabs .ui-tabs-panel:not([hidden])') ||
             bgMenuContent;
-        if (!activeTab) return;
-
-        const allBgEls = activeTab.querySelectorAll('.bg_example[bgfile]');
+        if (!activeTab)
+            return;
+        if (!bgMenuContent || !(activeTab.contains(bgMenuContent) || bgMenuContent.contains(activeTab))) {
+            return toastr.info(__xT("d8TSIN7X9jBms0g8C-oPlHkDmiovkje4C6b"));
+        }
+        const allBgEls = bgMenuContent.querySelectorAll('.bg_example[bgfile]');
         const allSelected = [...allBgEls].every(el => selectedBgs.has(el.getAttribute('bgfile')));
-
         allBgEls.forEach(el => {
             const bgFile = el.getAttribute('bgfile');
             const cb = el.querySelector('.tm-bg-batch-checkbox');
             if (allSelected) {
                 selectedBgs.delete(bgFile);
                 el.classList.remove('tm-bg-selected');
-                if (cb) cb.checked = false;
-            } else {
+                if (cb)
+                    cb.checked = false;
+            }
+            else {
                 selectedBgs.add(bgFile);
                 el.classList.add('tm-bg-selected');
-                if (cb) cb.checked = true;
+                if (cb)
+                    cb.checked = true;
             }
         });
         updateCount();
     });
-
-    // --- 批量删除 ---
+    let deleting = false;
     deleteBtn.addEventListener('click', async () => {
-        if (selectedBgs.size === 0) return;
-        if (!confirm(`确定要删除选中的 ${selectedBgs.size} 个背景图吗？此操作不可撤销。`)) return;
-
+        if (deleting || !selectedBgs.size || !bgMenuContent)
+            return;
+        const files = [...selectedBgs];
+        if (!confirm(__xT("-RXVTClhIsKazzMRcGsSgW") + files.length + __xT("DCtQdh7NrCf4_OeEc8rGy_NVwTMGjW54f4q1XPvRCjb")))
+            return;
+        deleting = true;
         showLoader();
-        const headers = typeof getRequestHeaders === 'function' ? getRequestHeaders() : {};
-        const bgsToDelete = Array.from(selectedBgs);
-
-        // 并发发送 API 请求 (限制并发为 5)
-        const results = await limitConcurrency(5, bgsToDelete, async (bgFile) => {
-            const response = await fetch('/api/backgrounds/delete', {
-                method: 'POST',
-                headers: headers,
-                body: JSON.stringify({ bg: bgFile })
+        try {
+            const headers = new Headers(getRequestHeaders?.() || {});
+            headers.set('Content-Type', 'application/json');
+            const results = await limitConcurrency(5, files, async (bg) => {
+                const response = await fetch('/api/backgrounds/delete', {
+                    method: 'POST', headers, body: JSON.stringify({ bg })
+                });
+                if (!response.ok)
+                    throw new Error('HTTP ' + response.status);
+                const text = await response.text();
+                if (text.trim().startsWith('{')) {
+                    const data = JSON.parse(text);
+                    if (data.error || data.ok === false || data.success === false)
+                        throw new Error(__xT("HdVdl6LTn58"));
+                }
+                return bg;
             });
-            if (!response.ok) throw new Error(await response.text());
-            return bgFile;
-        });
-
-        let successCount = 0;
-        let errorCount = 0;
-        const successfullyDeleted = [];
-
-        results.forEach((res, index) => {
-            const bgFile = bgsToDelete[index];
-            if (res.status === 'fulfilled') {
-                successCount++;
-                successfullyDeleted.push(bgFile);
-            } else {
-                console.error(`删除背景 "${bgFile}" 失败:`, res.reason);
-                errorCount++;
+            const removed = new Set(results.filter(r => r.status === 'fulfilled').map(r => r.value));
+            for (const el of bgMenuContent.querySelectorAll('.bg_example[bgfile]')) {
+                if (removed.has(el.getAttribute('bgfile')))
+                    el.remove();
             }
-        });
-
-        // 批量从 DOM 中移除已删除的背景元素
-        successfullyDeleted.forEach(bgFile => {
-            const elements = document.querySelectorAll(`.bg_example[bgfile="${bgFile}"]`);
-            elements.forEach(el => el.remove());
-            selectedBgs.delete(bgFile);
-        });
-
-        hideLoader();
-
-        let message = `删除完成！成功 ${successCount} 个`;
-        if (errorCount > 0) {
-            message += `，失败 ${errorCount} 个。`;
-            if (typeof toastr !== 'undefined') toastr.warning(message);
-        } else {
-            message += '。';
-            if (typeof toastr !== 'undefined') toastr.success(message);
+            for (const file of removed)
+                selectedBgs.delete(file);
+            const failed = files.length - removed.size;
+            toastr[failed ? 'warning' : 'success'](__xT("0NqynMpBAQqaTkjLh0p") + removed.size + __xT("-woDCCmAeheJTCx2") + failed + __xT("R6gBk2UL"));
+            if (removed.size) {
+                const host = await getBgModule?.();
+                const refresh = host?.getBackgrounds || host?.refreshSystemBackgroundEntries;
+                if (refresh)
+                    await refresh();
+                else
+                    showRefreshNotification?.();
+            }
         }
-
-        updateCount();
+        catch (err) {
+            showRefreshNotification?.();
+            toastr.error(__xT("s3kAr_pHtZ_kXPLziMvGYXCD458I_A6c6FJwtbks"));
+        }
+        finally {
+            deleting = false;
+            updateCount();
+            hideLoader();
+        }
     });
 }
