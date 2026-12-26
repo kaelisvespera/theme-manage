@@ -1,4 +1,5 @@
-import { T as __xT } from "./textTable.js?v=2.9.2";
+import { T as __xT } from "./textTable.js?v=2.9.3";
+import { isColorFilter } from "./theme-palette.js?v=2.9.3";
 const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const text = x => typeof x === 'string';
 const words = x => Array.isArray(x) && x.every(text);
@@ -70,10 +71,11 @@ export function prepareSettings(data, keys) {
         const value = text(raw) ? raw : JSON.stringify(raw);
         const validate = validators[key];
         const ok = validate ? validate(JSON.parse(value))
-            : enums[key] ? enums[key].includes(value)
-                : key === 'themeManager_pageSize' ? /^[1-9]\d{0,3}$/.test(value)
-                    : key === 'themeManager_sortSelect' ? /^[\w-]{1,40}$/.test(value)
-                        : ['true', 'false'].includes(value);
+            : key === 'themeManager_colorFilter' ? isColorFilter(value)
+                : enums[key] ? enums[key].includes(value)
+                    : key === 'themeManager_pageSize' ? /^[1-9]\d{0,3}$/.test(value)
+                        : key === 'themeManager_sortSelect' ? /^[\w-]{1,40}$/.test(value)
+                            : ['true', 'false'].includes(value);
         if (!ok)
             throw new Error(__xT("iL45iwTWkBv7hhD_K6nSgW") + key);
         result.set(key, value);

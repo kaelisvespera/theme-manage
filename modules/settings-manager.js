@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=2.9.2";
-import { prepareSettings, commitSettings } from "./settings-data.js?v=2.9.2";
+import { T as __xT } from "./textTable.js?v=2.9.3";
+import { prepareSettings, commitSettings } from "./settings-data.js?v=2.9.3";
 export function initSettingsManager(config) {
     const { settingsKeysToSync, onViewChanged = () => { }, callGenericPopup, closePopup, toastr, invalidateTagsCache = () => { }, invalidateThemesCache = () => { }, loadThemeTags = () => [], buildThemeTagIndex = () => { }, applyKeywordMappings = () => { }, loadThemeDayNightPairs = () => ({}), getTagsForTheme = (v, t) => [], getAllParsedThemes = () => [], getContentWrapper = () => null, getThemeItemMap = () => new Map(), getUsageCount = () => ({}), updateThemeItemDayNightState = () => { }, softRefreshUI = () => { }, updateActiveState = () => { }, checkAutoTheme = () => { }, updateManualToggleBtnVisibility = () => { }, registerReplaceImageButtons = () => { }, removeReplaceImageButtons = () => { }, openCustomExportModal = () => { }, getSettingsFileInput = () => null, getFullBackupFileInput = () => null, hardResyncThemes = () => { }, getFavorites = () => [], setFavorites = () => { }, setAutoThemeSettings = () => { }, getAutoThemeSettings = () => ({}), keys = {} } = config;
     const { TWO_LINE_LAYOUT_KEY = 'themeManager_twoLineLayout', TAG_PILL_MODE_KEY = 'themeManager_tagPillMode', HIDE_TAG_PILLS_KEY = 'themeManager_hideTagPills', SHOW_USAGE_COUNT_KEY = 'themeManager_showUsageCount', ENABLE_DAYNIGHT_BINDING_KEY = 'themeManager_enableDayNightBinding', ENABLE_REPLACE_AVATAR_BTN_KEY = 'themeManager_enableReplaceAvatarBtn', ENABLE_AVATAR_HELPER_KEY = 'themeManager_enableAvatarHelper', ENABLE_COLOR_TRANSFER_KEY = 'themeManager_enableColorTransfer', TAG_FILTER_MODE_KEY = 'themeManager_tagFilterMode', USAGE_COUNT_KEY = 'themeManager_usageCount', FAVORITES_KEY = 'themeManager_favorites', THEME_DAY_NIGHT_PAIRS_KEY = 'themeManager_themeDayNightPairs', AUTO_THEME_KEY = 'themeManager_autoTheme' } = keys;
@@ -128,7 +128,7 @@ export function initSettingsManager(config) {
         await callGenericPopup(getPopupHtml(), 2, null, {
             title: __xT("5RU-NUj-XdNO-GYkRFJwca"),
             okButton: __xT("VFLtip"),
-            cancelButton: null,
+            cancelButton: false,
             wide: true,
             onOpen: (popup) => {
                 const dlg = popup.dlg;

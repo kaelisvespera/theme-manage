@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=2.9.2";
+import { T as __xT } from "./textTable.js?v=2.9.3";
 export function initBackgroundEnhancements({ getRequestHeaders, showLoader, hideLoader, limitConcurrency, getBgModule, showRefreshNotification }) {
     const bgDrawer = document.getElementById('Backgrounds');
     if (!bgDrawer)

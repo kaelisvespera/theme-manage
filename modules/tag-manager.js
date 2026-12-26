@@ -1,6 +1,25 @@
-import { T as __xT } from "./textTable.js?v=2.9.2";
-import { validTags } from "./settings-data.js?v=2.9.2";
+import { T as __xT } from "./textTable.js?v=2.9.3";
+import { validTags } from "./settings-data.js?v=2.9.3";
 export const THEME_TAGS_KEY = 'themeManager_themeTags';
+export function indexTagTree(tags) {
+    const children = new Map(tags.map(t => [String(t.id), []]));
+    const roots = [];
+    for (const tag of tags) {
+        const parent = tag.parentId == null ? null : children.get(String(tag.parentId));
+        (parent || roots).push(tag);
+    }
+    const childrenOf = tag => children.get(String(tag.id));
+    const parents = [];
+    const queue = roots.map(tag => ({ tag, depth: 0 }));
+    for (const item of queue) {
+        const nested = childrenOf(item.tag);
+        if (nested.length)
+            parents.push(item);
+        for (const tag of nested)
+            queue.push({ tag, depth: item.depth + 1 });
+    }
+    return { roots, childrenOf, parents };
+}
 export function createTagManager(config = {}) {
     const { getValidInstalledThemeNames = () => new Set(), getAllParsedThemes = () => [], } = config;
     let _tagsCache = null;
@@ -123,6 +142,13 @@ export function createTagManager(config = {}) {
             const stored = JSON.parse(localStorage.getItem(THEME_TAGS_KEY)) || [];
             if (!validTags(stored))
                 throw new Error(__xT("s2hOGcrhhwCfWrIh"));
+            for (const tag of stored) {
+                tag.id = String(tag.id);
+                if (tag.parentId != null)
+                    tag.parentId = String(tag.parentId);
+                if (typeof tag.scopeTagId === 'number')
+                    tag.scopeTagId = String(tag.scopeTagId);
+            }
             _tagsCache = stored;
         }
         catch (e) {

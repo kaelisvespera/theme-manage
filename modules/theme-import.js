@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=2.9.2";
+import { T as __xT } from "./textTable.js?v=2.9.3";
 let jszipPromise = null;
 export function readZipText(entry, maxBytes) {
     return new Promise((resolve, reject) => {

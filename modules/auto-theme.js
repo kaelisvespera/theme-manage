@@ -1,5 +1,5 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.9.2";
-import { bindDialog } from "./theme-tools.js?v=2.9.2";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.3";
+import { bindDialog } from "./theme-tools.js?v=2.9.3";
 export function initAutoTheme(options) {
     const { AUTO_THEME_KEY, THEME_DAY_NIGHT_PAIRS_KEY, hasNativeLock = () => false, managerPanel, originalSelect, allParsedThemes: initialThemes, getAllParsedThemes, themeItemMap, getThemeForTarget, applyThemeDirect, applyBackgroundDirectly, themeBackgroundBindings, escapeHtml } = options;
     function getParsedThemes() {

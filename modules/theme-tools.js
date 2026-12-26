@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=2.9.2";
-import { commitSettings, prepareSettings } from "./settings-data.js?v=2.9.2";
+import { T as __xT } from "./textTable.js?v=2.9.3";
+import { commitSettings, prepareSettings } from "./settings-data.js?v=2.9.3";
 function onOutsideTap(root, outside, dismiss, signal) {
     const options = { signal, passive: true };
     let start;
@@ -267,14 +267,14 @@ const keys = ['themeManager_favorites', 'themeManager_themeTags', 'themeManager_
     'themeManager_autoTheme', 'themeManager_tagFilterMode', 'themeManager_activeTagsFilters',
     'theme_manager_active_tag_path', 'themeManager_enableSubtags', 'themeManager_tagPillMode',
     'themeManager_sortSelect', 'themeManager_listMode', 'themeManager_pageSize',
-    'themeManager_view', 'themeManager_gallerySize', 'themeManager_colorSteps'];
+    'themeManager_view', 'themeManager_gallerySize', 'themeManager_colorSteps', 'themeManager_colorFilter'];
 const accountKey = 'themeManagePreferences';
 const undoKey = 'themeManager_beforeAccountRestore';
 function snapshot() {
     return Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)]));
 }
 function validate(data) {
-    if (!data || !keys.every(k => Object.hasOwn(data, k)))
+    if (!data || !keys.every(k => k === 'themeManager_colorFilter' || Object.hasOwn(data, k)))
         throw new Error(__xT("sZqhQ0CBwnOELFwNd_9"));
     if (new Blob([JSON.stringify(data)]).size > 256 * 1024)
         throw new Error(__xT("vunsOHlXE2SH8RexUlJ-xqNvga_wsJ7smtwL0JlzETrealPqlVN"));

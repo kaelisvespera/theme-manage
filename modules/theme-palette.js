@@ -1,9 +1,11 @@
-import { T as __xT } from "./textTable.js?v=2.9.2";
+import { T as __xT } from "./textTable.js?v=2.9.3";
 export const families = [
     [__xT("qzuDip7B"), __xT("QCJU7b"), __xT("5uRU7b")], [__xT("7EX6H8EZF0x"), __xT("GNDUAPG5"), __xT("V1JU7b"), __xT("glSU7b")],
     [__xT("a7XPip7B"), __xT("_1RU7b"), __xT("CUeU7b")], [__xT("Xwoqtp7B"), __xT("O15U7b")],
     [__xT("DXeAmQOYUiN"), __xT("9C2U7b"), __xT("3NoeaxG5")], [__xT("g5JAm8IZUiN"), __xT("VtVU7b"), __xT("d0RU7b")]
 ];
+const filterNames = new Set(['', __xT("XxcGYB7U"), ...families.flat()]);
+export const isColorFilter = name => filterNames.has(name);
 export function classify(rgb) {
     if (!rgb)
         return __xT("XxcGYB7U");

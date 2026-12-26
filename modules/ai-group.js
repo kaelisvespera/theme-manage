@@ -1,4 +1,5 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.9.2";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.3";
+import { indexTagTree } from "./tag-manager.js?v=2.9.3";
 export function initAiGroup(config = {}) {
     const { loadThemeTags = () => [], saveThemeTags = () => { }, getAllParsedThemes = () => [], getSelectedForBatch = () => new Set(), getFilteredThemes = () => [], findThemeObject = () => null, getCachedThemes = async () => [], callGenericPopup, closePopup = () => { }, toastr, escapeHtml = (s) => (s || ''), showLoader = () => { }, hideLoader = () => { }, getAdaptivePopoverBg = () => __xT("IWmndfD2gpBbHjpvRsp"), limitConcurrency = async (c, items, fn) => Promise.allSettled(items.map(fn)), softRefreshUI = () => { } } = config;
     function escapeAttr(str) {
@@ -49,10 +50,10 @@ export function initAiGroup(config = {}) {
         if (!Array.isArray(existingTags) || existingTags.length === 0) {
             return __xT("kEdrVOOZweZjKGLtZewM8rr1");
         }
-        const roots = existingTags.filter(t => !t.parentId || !existingTags.some(p => p.id === t.parentId));
+        const { roots, childrenOf } = indexTagTree(existingTags);
         const lines = [];
         roots.forEach(root => {
-            const children = existingTags.filter(c => c.parentId === root.id);
+            const children = childrenOf(root);
             if (children.length > 0) {
                 const subNames = children.map(c => `${c.name}${__xT("qeb")}${c.themes ? c.themes.length : 0}${__xT("O2Yx3a")}`).join(__xT("pA7c3a"));
                 lines.push(`${__xT("oN2XuoayFR-kQCFBVn4SgW")}${root.name}${__xT("PP2ZuuLtmF2kQCFB674SgW")}${subNames}${__xT("qVb")}`);
@@ -263,6 +264,14 @@ export function initAiGroup(config = {}) {
         }
         return [...result.values()];
     }
+    function untaggedThemes(themes, tags) {
+        const assigned = new Set();
+        for (const tag of tags) {
+            for (const name of tag.themes || [])
+                assigned.add(name);
+        }
+        return themes.filter(theme => !assigned.has(theme.name || theme.value));
+    }
     function renderAiGroupTabContent(container, helpers = {}) {
         if (!container)
             return;
@@ -271,10 +280,7 @@ export function initAiGroup(config = {}) {
         const allThemes = getAllParsedThemes() || [];
         const selectedThemes = getSelectedForBatch() || new Set();
         const filteredThemes = getFilteredThemes() || [];
-        const uncatCount = allThemes.filter(th => {
-            const name = th.name || th.value;
-            return !existingTags.some(tag => Array.isArray(tag.themes) && tag.themes.includes(name));
-        }).length;
+        const uncatCount = untaggedThemes(allThemes, existingTags).length;
         const selectedCount = selectedThemes.size;
         const filteredCount = filteredThemes.length;
         const totalCount = allThemes.length;
@@ -282,11 +288,11 @@ export function initAiGroup(config = {}) {
         const startBtn = container.querySelector(__xT("DuXStv28M-NJ9OFAROABeqzCs17knVMmsR4T_2LrJ3b"));
         if (startBtn) {
             startBtn.addEventListener(__xT("XcZWzd3Fz4jeLb"), async () => {
-                await executeAiGroupPipeline(container);
+                await executeAiGroupPipeline(container, helpers.popup);
             });
         }
     }
-    async function executeAiGroupPipeline(container) {
+    async function executeAiGroupPipeline(container, popup) {
         const scopeSelect = container.querySelector(__xT("NIn-V1kWSJ4v8hAxjlnFxO9vSa_oscGX0m9-AUPtB1Jsqoz1kvW"));
         const demandInput = container.querySelector(__xT("NIn-V1kWSJ4v8hAxjlnIxOuvSb_TscBXW9DqAUytBCJeq4O1kvW"));
         const progressPanel = container.querySelector(__xT("qVSwpquELFoxG-yuRWarpyt_wsr4G6hQo-L2NxCEsVBKdHozzku8QW1W"));
@@ -298,6 +304,7 @@ export function initAiGroup(config = {}) {
         const configSection = container.querySelector(__xT("qVSwpquELFoxG-yuRWaQpwN_wHroG2MQoKaLNxCEpVBxdvkzNRuYQW9W"));
         const startBtn = container.querySelector(__xT("DuXStv28M-NJ9OFAROABeqzCs17knVMmsR4T_2LrJ3b"));
         const active = () => container.isConnected && startBtn?.isConnected
+            && !container.closest(__xT("bCXOEF_8wrezjFNW-DM4YmTPwix_ofQ9YjuV1KWd2p4qjSBr9-jRixVFKRfOAo77dp3S4vLu3rtC0xn_mTtxMdSG35g3Hb"))
             && container.querySelector(__xT("DuXStv28M-NJ9OFAROABeqzCs17knVMmsR4T_2LrJ3b")) === startBtn;
         const includeAuthor = Boolean(container.querySelector(__xT("Ou82XpogWlB14N8jk1nRW4nQY8GJdjMtWEb"))?.checked);
         const scope = scopeSelect ? scopeSelect.value : __xT("dFd-uQoc");
@@ -306,17 +313,14 @@ export function initAiGroup(config = {}) {
         const existingTags = loadThemeTags() || [];
         let pool = [];
         if (scope === __xT("xOZfzdFFzhjNLb")) {
-            pool = allThemes.filter(th => {
-                const name = th.name || th.value;
-                return !existingTags.some(tag => Array.isArray(tag.themes) && tag.themes.includes(name));
-            });
+            pool = untaggedThemes(allThemes, existingTags);
         }
         else if (scope === __xT("1y6xuPuyIofrl15cznoUgW")) {
             const selectedSet = getSelectedForBatch() || new Set();
             pool = allThemes.filter(th => selectedSet.has(th.name || th.value));
         }
         else if (scope === __xT("zx68uPuyE-fCl1KcznoUgW")) {
-            pool = getFilteredThemes() || allThemes;
+            pool = getFilteredThemes() || [];
         }
         else {
             pool = allThemes;
@@ -400,7 +404,7 @@ export function initAiGroup(config = {}) {
                 configSection.style.display = __xT("LTk_NAtv3Aa");
             if (progressPanel)
                 progressPanel.style.display = __xT("LTk_NAtv3Aa");
-            renderAiReviewTree(container, plannedTree, allAssignments, pending, summary);
+            renderAiReviewTree(container, plannedTree, allAssignments, pending, summary, popup);
         }
         catch (err) {
             if (!active())
@@ -417,7 +421,7 @@ export function initAiGroup(config = {}) {
                 startBtn.disabled = false;
         }
     }
-    function renderAiReviewTree(container, plannedTree, assignments, pending, summary) {
+    function renderAiReviewTree(container, plannedTree, assignments, pending, summary, popup) {
         const resultsPanel = container.querySelector(__xT("5-OWH3Y9ncsWK7V9fVPge36n7gB4LKH9xcVtG1HUeBAGZF-3-Xt8Ib"));
         const treeContainer = container.querySelector(__xT("5j2pAZxkxdK6F0atOmuzyJ2Z2A6OGuboQdwr8N8dxAGfmbefVEZ4L50C2x0VfAfPtGEKxH6AvV9"));
         const confirmBtn = container.querySelector(__xT("cQwNeRNB5SfRAuj-8TnK6xLDLyY0vZdIG90wBLsSIZwtWcBeVJDEkcvgxhMlHfFl"));
@@ -499,11 +503,11 @@ export function initAiGroup(config = {}) {
         });
         if (confirmBtn) {
             confirmBtn.onclick = () => {
-                applyAiClassificationToSystem(container, effectiveTree, assignments);
+                applyAiClassificationToSystem(container, effectiveTree, assignments, popup);
             };
         }
     }
-    function applyAiClassificationToSystem(container, plannedTree, assignments) {
+    function applyAiClassificationToSystem(container, plannedTree, assignments, popup) {
         showLoader();
         try {
             const allTags = structuredClone(loadThemeTags() || []);
@@ -591,19 +595,10 @@ export function initAiGroup(config = {}) {
             saveThemeTags(allTags);
             softRefreshUI(null);
             toastr.success(`${__xT("Hh9mSGyE4FopGk1ur74SWdlniZpknNk1pEmlJFBkJf88doFdYw-ermtW")}${createdCount}${__xT("-tawdMvzHWOC5GsAQBD8qCXIjYPrOa")}${affectedThemes.size}${__xT("-tawd65_z0CQYpgO9eeW4jEUAt9NEa")}`);
-            setTimeout(() => {
-                const dlg = container.closest(__xT("Nz42RTo9VdfSwQx2")) || container.closest(__xT("4w47RTU9adfXwx_2"));
-                if (dlg) {
-                    if (typeof closePopup === __xT("zx6yuPmyPAfXlBVc-MowgW")) {
-                        closePopup(dlg);
-                    }
-                    const cancelBtn = dlg.querySelector(__xT("WoO8H3n9GGs_KVU9fVPYeS6nV6BoLK69YO70GNrUvEAgZFR3-Xt8Ib")) || dlg.querySelector(__xT("-znkV1VWWS4V8A2xjln2xpuvGW_2sczXf_DqAUatB1JNq4z1-iW"));
-                    if (cancelBtn)
-                        cancelBtn.click();
-                    else if (typeof dlg.close === __xT("zx6yuPmyPAfXlBVc-MowgW"))
-                        dlg.close();
-                }
-            }, 300);
+            if (popup)
+                closePopup(popup);
+            else
+                container.closest(__xT("578JPyMigzt_INYRpKMP-kvjAVZjYN8x"))?.querySelector(__xT("VZD7LZ-qZ5ibaahHUYkM1wda4g6lYtP-MgTGldIPJZ3xgluspUfOnQme2DKDyZ9r9jFvkiafM8xLvDsWo5JzpejYbap3Cm966voQ8qFgRKGcwW"))?.click();
         }
         catch (err) {
             console.error(__xT("_oKtx0G8OlzO6NliCm_W9AGKXMcMLqjeBqWNO1pBwUYsIwmd"), err);

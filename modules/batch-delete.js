@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=2.9.2";
+import { T as __xT } from "./textTable.js?v=2.9.3";
 export function initBatchDelete({ getSelectedForBatch, confirmAction, runChanges, toastr } = {}) {
     async function performBatchDelete() {
         const names = Array.from(getSelectedForBatch());

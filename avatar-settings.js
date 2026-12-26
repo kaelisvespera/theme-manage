@@ -1,5 +1,5 @@
-import { T as __xT } from "./modules/textTable.js?v=2.9.2";
-import { bindDialog } from "./modules/theme-tools.js?v=2.9.2";
+import { T as __xT } from "./modules/textTable.js?v=2.9.3";
+import { bindDialog } from "./modules/theme-tools.js?v=2.9.3";
 (function () {
     const ADJUSTMENTS_KEY = 'themeManager_avatarAdjustments';
     let _cachedAdjustments = null;
@@ -1386,7 +1386,8 @@ import { bindDialog } from "./modules/theme-tools.js?v=2.9.2";
                     if (settingsPanel)
                         settingsPanel.style.display = 'flex';
                     const currentScheme = localStorage.getItem('themeManager_avatarPanelScheme') || 'default';
-                    const radio = settingsPanel.querySelector(`input[value="${currentScheme}"]`);
+                    const radio = Array.from(settingsPanel.querySelectorAll('input[name="avatar-color-scheme"]'))
+                        .find(input => input.value === currentScheme);
                     if (radio)
                         radio.checked = true;
                     settingsPanel.querySelectorAll('.avatar-scheme-option').forEach(opt => {
@@ -1605,7 +1606,8 @@ import { bindDialog } from "./modules/theme-tools.js?v=2.9.2";
             saveCropBtn.addEventListener('click', () => {
                 if (!cropperInstance)
                     return;
-                const canvas = cropperInstance.getCroppedCanvas();
+                const activeCrop = cropperInstance;
+                const canvas = activeCrop.getCroppedCanvas();
                 if (!canvas) {
                     toastr.error(__xT("siAuTf6bc_GICnZIxS9NNhr1"));
                     return;
@@ -1638,26 +1640,34 @@ import { bindDialog } from "./modules/theme-tools.js?v=2.9.2";
                         if (!response.ok) {
                             throw new Error(await response.text());
                         }
-                        const timestamp = Date.now();
-                        if (targetType === 'char') {
-                            await fetch(`/characters/${targetFile}`, { method: 'GET', cache: 'reload' });
+                        const folder = targetType === 'char' ? '/characters/' : '/User%20Avatars/';
+                        const full = new URL(folder + encodeURIComponent(targetFile), location.href);
+                        const kind = targetType === 'char' ? 'avatar' : 'persona';
+                        let thumb;
+                        try {
+                            const thumbnail = SillyTavern.getContext().getThumbnailUrl?.(kind, targetFile);
+                            if (thumbnail)
+                                thumb = new URL(thumbnail, location.href);
                         }
-                        else {
-                            await fetch(`/User Avatars/${targetFile}`, { method: 'GET', cache: 'reload' });
-                        }
-                        document.querySelectorAll(`img[src*="${targetFile}"]`).forEach(img => {
-                            const s = new URL(img.src, window.location.href);
-                            s.searchParams.set('v', String(timestamp));
-                            img.src = s.toString();
-                        });
-                        const sharedImg = document.getElementById('shared-preview-img');
-                        if (sharedImg) {
-                            const s = new URL(sharedImg.src, window.location.href);
-                            s.searchParams.set('v', String(timestamp));
-                            sharedImg.src = s.toString();
+                        catch { }
+                        await fetch(full.href, { cache: 'reload' }).catch(() => { });
+                        const timestamp = String(Date.now());
+                        for (const img of document.images) {
+                            const src = img.src;
+                            if (!src || (!src.startsWith(full.href) && !(thumb && src.startsWith(thumb.origin + thumb.pathname))))
+                                continue;
+                            const url = new URL(src);
+                            const original = url.origin === full.origin && url.pathname === full.pathname;
+                            const preview = thumb && url.origin === thumb.origin && url.pathname === thumb.pathname
+                                && url.searchParams.get('type') === kind && url.searchParams.get('file') === targetFile;
+                            if (!original && !preview)
+                                continue;
+                            url.searchParams.set('v', timestamp);
+                            img.src = url.href;
                         }
                         toastr.success(__xT("041tTy_4uks39KPML-obgRzGuW_"));
-                        cancelCropBtn.click();
+                        if (activeCrop === cropperInstance && tabPanel.isConnected)
+                            cancelCropBtn.click();
                     }
                     catch (err) {
                         console.error('[Theme Manager Avatar] Upload failed:', err);

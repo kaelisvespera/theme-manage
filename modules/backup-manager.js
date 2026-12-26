@@ -1,6 +1,6 @@
-import { T as __xT } from "./textTable.js?v=2.9.2";
-import { prepareSettings, commitSettings } from "./settings-data.js?v=2.9.2";
-import { getJSZip, isZipFile, readZipText } from "./theme-import.js?v=2.9.2";
+import { T as __xT } from "./textTable.js?v=2.9.3";
+import { prepareSettings, commitSettings } from "./settings-data.js?v=2.9.3";
+import { getJSZip, isZipFile, readZipText } from "./theme-import.js?v=2.9.3";
 export const BACKUP_MODULE_DEFS = [
     {
         id: 'themes',
@@ -76,7 +76,7 @@ export const BACKUP_MODULE_DEFS = [
             'themeManager_pageSize',
             'themeManager_sortSelect',
             'themeManager_listMode',
-            'themeManager_view', 'themeManager_gallerySize', 'themeManager_colorSteps',
+            'themeManager_view', 'themeManager_gallerySize', 'themeManager_colorSteps', 'themeManager_colorFilter',
             'themeManager_enableColorTransfer',
             'themeManager_collapsed',
             'themeManager_batchEditCollapsed'

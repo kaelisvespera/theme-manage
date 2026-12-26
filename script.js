@@ -1,7 +1,7 @@
-import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
+import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.3";
 (function () {
     'use strict';
-    const EXTENSION_VERSION = '2.9.2';
+    const EXTENSION_VERSION = '2.9.3';
     const log = (...args) => {
         console.log(...args);
         try {
@@ -363,7 +363,7 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                 catch (e) {
                     console.error('[Theme Manager] Failed to parse activeTagFilters:', e);
                 }
-                let activeTagFilters = new Set(activeTagsData);
+                let activeTagFilters = new Set(activeTagsData.map(String));
                 let editingThemeForTags = null;
                 let _suspendObserver = false;
                 let allThemeObjects = [];
@@ -444,6 +444,10 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                                             input.addEventListener('blur', syncValue);
                                             input.addEventListener('keydown', (e) => {
                                                 if (e.key === 'Enter') {
+                                                    e.stopPropagation();
+                                                    if (e.isComposing || e.keyCode === 229)
+                                                        return;
+                                                    e.preventDefault();
                                                     syncValue();
                                                     const okBtn = dlg.querySelector('.popup_ok, .popup-button-ok');
                                                     if (okBtn)
@@ -786,7 +790,17 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                 let selectedForBatch = new Set();
                 let lastClickedThemeName = null;
                 let touchTimer = null;
-                let preventNextClick = false;
+                let heldTheme = null;
+                let cancelChipDrag = null;
+                function cancelBatchTimer() {
+                    clearTimeout(touchTimer);
+                    touchTimer = null;
+                }
+                function cancelTouches() {
+                    cancelBatchTimer();
+                    heldTheme = null;
+                    cancelChipDrag?.();
+                }
                 let touchStartX = 0;
                 let touchStartY = 0;
                 const _isTouchDevice = window.matchMedia('(hover: none)').matches;
@@ -901,6 +915,8 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                 }
                 let stopWatchingPanel, collapseFrame, expandTimer;
                 function setCollapsed(isCollapsed, animate = false) {
+                    if (isCollapsed)
+                        cancelTouches();
                     if (collapseFrame)
                         cancelAnimationFrame(collapseFrame);
                     if (expandTimer)
@@ -1465,7 +1481,8 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                     filterThemeList();
                 }
                 const ACTIVE_TAG_PATH_KEY = 'theme_manager_active_tag_path';
-                let activeTagAncestryPath = readLocal(ACTIVE_TAG_PATH_KEY, []);
+                const savedAncestry = readLocal(ACTIVE_TAG_PATH_KEY, []);
+                let activeTagAncestryPath = Array.isArray(savedAncestry) ? savedAncestry.map(String) : [];
                 let renderAllAncestorSubtagRows = false;
                 function syncActiveAncestryPath(byId, enabled) {
                     const path = [];
@@ -1567,23 +1584,32 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                     let isTouchDragging = false;
                     let touchGhost = null;
                     let currentTouchOverTagId = null;
+                    let hoverChip = null;
+                    let dragWidth = 0, dragHeight = 0;
                     let currentTouchDropPos = null;
                     chip.addEventListener('touchstart', (e) => {
+                        cancelChipDrag?.();
                         if (e.touches.length !== 1)
                             return;
+                        cancelChipDrag = handleTouchEnd;
                         const touch = e.touches[0];
                         touchStartX = touch.clientX;
                         touchStartY = touch.clientY;
                         isTouchDragging = false;
                         clearTimeout(touchTimer);
                         touchTimer = setTimeout(() => {
+                            if (!chip.isConnected || content.inert || document.hidden)
+                                return handleTouchEnd();
                             isTouchDragging = true;
                             if (typeof navigator !== 'undefined' && navigator.vibrate) {
                                 navigator.vibrate(25);
                             }
                             chip.classList.add('tm-tag-dragging');
                             const rect = chip.getBoundingClientRect();
+                            dragWidth = rect.width;
+                            dragHeight = rect.height;
                             touchGhost = chip.cloneNode(true);
+                            touchGhost.setAttribute('aria-hidden', 'true');
                             touchGhost.classList.add('tm-touch-drag-ghost');
                             touchGhost.style.left = rect.left + 'px';
                             touchGhost.style.top = (rect.top - 8) + 'px';
@@ -1591,6 +1617,8 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                         }, 220);
                     }, { passive: true });
                     chip.addEventListener('touchmove', (e) => {
+                        if (e.touches.length !== 1)
+                            return handleTouchEnd();
                         if (!isTouchDragging) {
                             if (touchTimer) {
                                 const touch = e.touches[0];
@@ -1606,43 +1634,27 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                             e.preventDefault();
                         const touch = e.touches[0];
                         if (touchGhost) {
-                            touchGhost.style.left = (touch.clientX - touchGhost.offsetWidth / 2) + 'px';
-                            touchGhost.style.top = (touch.clientY - touchGhost.offsetHeight / 2 - 12) + 'px';
-                            touchGhost.style.visibility = 'hidden';
                             const hit = document.elementFromPoint(touch.clientX, touch.clientY);
-                            touchGhost.style.visibility = 'visible';
-                            const targetChip = hit ? hit.closest('.theme-tag-chip.tm-draggable-tag') : null;
-                            managerPanel.querySelectorAll('.tm-drag-over-left, .tm-drag-over-right').forEach(el => {
-                                el.classList.remove('tm-drag-over-left', 'tm-drag-over-right');
-                            });
-                            if (targetChip && targetChip.dataset.tagId !== tag.id) {
-                                const isTargetSub = targetChip.classList.contains('level2');
-                                const targetParentId = targetChip.closest('.theme-subtags-row')?.dataset?.parentId || null;
-                                if (isTargetSub === !!isSubtag && targetParentId === (parentId || null)) {
-                                    const targetRect = targetChip.getBoundingClientRect();
-                                    const isLeft = touch.clientX < targetRect.left + targetRect.width / 2;
-                                    if (isLeft) {
-                                        targetChip.classList.add('tm-drag-over-left');
-                                        currentTouchDropPos = 'before';
-                                    }
-                                    else {
-                                        targetChip.classList.add('tm-drag-over-right');
-                                        currentTouchDropPos = 'after';
-                                    }
-                                    currentTouchOverTagId = targetChip.dataset.tagId;
-                                }
-                                else {
-                                    currentTouchOverTagId = null;
-                                    currentTouchDropPos = null;
-                                }
+                            const target = hit?.closest('.theme-tag-chip.tm-draggable-tag');
+                            const targetParentId = target?.closest('.theme-subtags-row')?.dataset.parentId || null;
+                            const eligible = target && target !== chip && managerPanel.contains(target)
+                                && target.classList.contains('level2') === !!isSubtag && targetParentId === (parentId || null);
+                            const rect = eligible && target.getBoundingClientRect();
+                            const side = rect ? (touch.clientX < rect.left + rect.width / 2 ? 'before' : 'after') : null;
+                            if (hoverChip !== target || currentTouchDropPos !== side) {
+                                hoverChip?.classList.remove('tm-drag-over-left', 'tm-drag-over-right');
+                                hoverChip = side ? target : null;
+                                hoverChip?.classList.add(side === 'before' ? 'tm-drag-over-left' : 'tm-drag-over-right');
+                                currentTouchOverTagId = hoverChip?.dataset.tagId || null;
+                                currentTouchDropPos = side;
                             }
-                            else {
-                                currentTouchOverTagId = null;
-                                currentTouchDropPos = null;
-                            }
+                            touchGhost.style.left = (touch.clientX - dragWidth / 2) + 'px';
+                            touchGhost.style.top = (touch.clientY - dragHeight / 2 - 12) + 'px';
                         }
                     }, { passive: false });
-                    const handleTouchEnd = () => {
+                    const handleTouchEnd = (event) => {
+                        if (cancelChipDrag === handleTouchEnd)
+                            cancelChipDrag = null;
                         clearTimeout(touchTimer);
                         touchTimer = null;
                         if (isTouchDragging) {
@@ -1652,10 +1664,10 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                                 touchGhost = null;
                             }
                             chip.classList.remove('tm-tag-dragging');
-                            managerPanel.querySelectorAll('.tm-drag-over-left, .tm-drag-over-right').forEach(el => {
-                                el.classList.remove('tm-drag-over-left', 'tm-drag-over-right');
-                            });
-                            if (currentTouchOverTagId && currentTouchOverTagId !== tag.id && currentTouchDropPos) {
+                            hoverChip?.classList.remove('tm-drag-over-left', 'tm-drag-over-right');
+                            hoverChip = null;
+                            isTouchDragging = false;
+                            if (event?.type === 'touchend' && chip.isConnected && currentTouchOverTagId && currentTouchDropPos) {
                                 if (typeof navigator !== 'undefined' && navigator.vibrate) {
                                     navigator.vibrate([15, 20, 15]);
                                 }
@@ -1713,6 +1725,7 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                     (replacement || managerPanel.querySelector('[data-special="all"]'))?.focus({ preventScroll: true });
                 });
                 function renderTagsUI(cachedTags) {
+                    cancelChipDrag?.();
                     const container = managerPanel.querySelector('#theme-tags-container');
                     if (!container)
                         return;
@@ -2215,7 +2228,7 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                     ENABLE_REPLACE_AVATAR_BTN_KEY,
                     TWO_LINE_LAYOUT_KEY,
                     HIDE_TAG_PILLS_KEY,
-                    TAG_PILL_MODE_KEY, 'themeManager_view', 'themeManager_gallerySize', 'themeManager_colorSteps'
+                    TAG_PILL_MODE_KEY, 'themeManager_view', 'themeManager_gallerySize', 'themeManager_colorSteps', 'themeManager_colorFilter'
                 ];
                 let exportSettings = () => { };
                 let importSettings = () => { };
@@ -2311,7 +2324,7 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                         await callGenericPopup(html, 2, null, {
                             title: __xT("Y5l29VBa8-kLXLtCsmUqX50aqUniwkwo4bdZ5B4l"),
                             okButton: __xT("VFLtip"),
-                            cancelButton: null,
+                            cancelButton: false,
                             wide: true,
                             onOpen: (popup) => {
                                 const dlg = popup.dlg;
@@ -2650,6 +2663,7 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                 batchEditBtn.addEventListener('click', () => {
                     if (peek)
                         locateTheme(null);
+                    cancelTouches();
                     isBatchEditMode = !isBatchEditMode;
                     managerPanel.classList.toggle('batch-edit-mode', isBatchEditMode);
                     batchActionsBar.style.display = isBatchEditMode ? 'flex' : 'none';
@@ -2813,7 +2827,7 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                         updateActiveState: () => updateActiveState(),
                         callGenericPopup,
                         closePopup,
-                        confirmAction,
+                        promptAction,
                         toastr,
                         escapeHtml,
                         showLoader,
@@ -2918,52 +2932,40 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                             event.target.click();
                     }
                 });
+                function toggleBatch(themeItem, range) {
+                    const name = themeItem.dataset.value;
+                    const select = !selectedForBatch.has(name);
+                    let targets = [themeItem];
+                    if (range && lastClickedThemeName && lastClickedThemeName !== name) {
+                        const rows = Array.from(contentWrapper.querySelectorAll('.theme-item')).filter(row => row.style.display !== 'none');
+                        const from = rows.findIndex(row => row.dataset.value === lastClickedThemeName);
+                        const to = rows.indexOf(themeItem);
+                        if (from >= 0 && to >= 0)
+                            targets = rows.slice(Math.min(from, to), Math.max(from, to) + 1);
+                    }
+                    for (const row of targets) {
+                        const value = row.dataset.value;
+                        if (select)
+                            selectedForBatch.add(value);
+                        else
+                            selectedForBatch.delete(value);
+                        row.classList.toggle('selected-for-batch', select);
+                    }
+                    lastClickedThemeName = name;
+                }
                 contentWrapper.addEventListener('click', async (event) => {
                     const target = event.target;
                     const button = target.closest('button');
-                    if (!button && preventNextClick) {
-                        preventNextClick = false;
-                        return;
-                    }
-                    preventNextClick = false;
                     const themeItem = target.closest('.theme-item');
+                    const suppress = heldTheme && heldTheme === themeItem && event.detail !== 0;
+                    heldTheme = null;
+                    if (suppress)
+                        return;
                     if (!themeItem)
                         return;
                     const themeName = themeItem.dataset.value;
                     if (isBatchEditMode) {
-                        if (event.shiftKey && lastClickedThemeName) {
-                            const items = Array.from(contentWrapper.querySelectorAll('.theme-item')).filter(item => item.style.display !== 'none');
-                            const lastIdx = items.findIndex(item => item.dataset.value === lastClickedThemeName);
-                            const currentIdx = items.findIndex(item => item.dataset.value === themeName);
-                            if (lastIdx !== -1 && currentIdx !== -1) {
-                                const start = Math.min(lastIdx, currentIdx);
-                                const end = Math.max(lastIdx, currentIdx);
-                                const shouldSelect = !selectedForBatch.has(themeName);
-                                for (let i = start; i <= end; i++) {
-                                    const item = items[i];
-                                    const val = item.dataset.value;
-                                    if (shouldSelect) {
-                                        selectedForBatch.add(val);
-                                        item.classList.add('selected-for-batch');
-                                    }
-                                    else {
-                                        selectedForBatch.delete(val);
-                                        item.classList.remove('selected-for-batch');
-                                    }
-                                }
-                            }
-                        }
-                        else {
-                            if (selectedForBatch.has(themeName)) {
-                                selectedForBatch.delete(themeName);
-                                themeItem.classList.remove('selected-for-batch');
-                            }
-                            else {
-                                selectedForBatch.add(themeName);
-                                themeItem.classList.add('selected-for-batch');
-                            }
-                        }
-                        lastClickedThemeName = themeName;
+                        toggleBatch(themeItem, event.shiftKey);
                     }
                     else {
                         if (button && button.classList.contains('set-tag-btn')) {
@@ -3008,82 +3010,37 @@ import { T as __xT, R as __xR } from "./modules/textTable.js?v=2.9.2";
                     }
                 });
                 contentWrapper.addEventListener('touchstart', (event) => {
-                    if (!isBatchEditMode)
+                    cancelBatchTimer();
+                    heldTheme = null;
+                    if (!isBatchEditMode || event.touches.length !== 1)
                         return;
-                    preventNextClick = false;
-                    const themeItem = event.target.closest('.theme-item');
-                    if (!themeItem)
+                    const row = event.target.closest('.theme-item');
+                    if (!row)
                         return;
-                    const themeName = themeItem.dataset.value;
-                    const touch = event.touches[0];
-                    touchStartX = touch.clientX;
-                    touchStartY = touch.clientY;
-                    if (touchTimer)
-                        clearTimeout(touchTimer);
+                    touchStartX = event.touches[0].clientX;
+                    touchStartY = event.touches[0].clientY;
                     touchTimer = setTimeout(() => {
-                        preventNextClick = true;
                         touchTimer = null;
-                        if (navigator.vibrate) {
-                            navigator.vibrate(50);
-                        }
-                        if (lastClickedThemeName && lastClickedThemeName !== themeName) {
-                            const items = Array.from(contentWrapper.querySelectorAll('.theme-item')).filter(item => item.style.display !== 'none');
-                            const lastIdx = items.findIndex(item => item.dataset.value === lastClickedThemeName);
-                            const currentIdx = items.findIndex(item => item.dataset.value === themeName);
-                            if (lastIdx !== -1 && currentIdx !== -1) {
-                                const start = Math.min(lastIdx, currentIdx);
-                                const end = Math.max(lastIdx, currentIdx);
-                                const shouldSelect = !selectedForBatch.has(themeName);
-                                for (let i = start; i <= end; i++) {
-                                    const item = items[i];
-                                    const val = item.dataset.value;
-                                    if (shouldSelect) {
-                                        selectedForBatch.add(val);
-                                        item.classList.add('selected-for-batch');
-                                    }
-                                    else {
-                                        selectedForBatch.delete(val);
-                                        item.classList.remove('selected-for-batch');
-                                    }
-                                }
-                            }
-                        }
-                        else {
-                            if (selectedForBatch.has(themeName)) {
-                                selectedForBatch.delete(themeName);
-                                themeItem.classList.remove('selected-for-batch');
-                            }
-                            else {
-                                selectedForBatch.add(themeName);
-                                themeItem.classList.add('selected-for-batch');
-                            }
-                        }
-                        lastClickedThemeName = themeName;
+                        if (!isBatchEditMode || content.inert || document.hidden || !contentWrapper.contains(row))
+                            return;
+                        heldTheme = row;
+                        toggleBatch(row, true);
+                        navigator.vibrate?.(50);
                     }, 500);
                 }, { passive: true });
                 contentWrapper.addEventListener('touchmove', (event) => {
-                    if (touchTimer) {
-                        const touch = event.touches[0];
-                        const deltaX = touch.clientX - touchStartX;
-                        const deltaY = touch.clientY - touchStartY;
-                        if (Math.sqrt(deltaX * deltaX + deltaY * deltaY) > 10) {
-                            clearTimeout(touchTimer);
-                            touchTimer = null;
-                        }
-                    }
+                    if (!touchTimer)
+                        return;
+                    const touch = event.touches[0];
+                    if (!touch || Math.hypot(touch.clientX - touchStartX, touch.clientY - touchStartY) > 10)
+                        cancelBatchTimer();
                 }, { passive: true });
-                contentWrapper.addEventListener('touchend', () => {
-                    if (touchTimer) {
-                        clearTimeout(touchTimer);
-                        touchTimer = null;
-                    }
-                });
-                contentWrapper.addEventListener('touchcancel', () => {
-                    if (touchTimer) {
-                        clearTimeout(touchTimer);
-                        touchTimer = null;
-                    }
-                });
+                contentWrapper.addEventListener('touchend', cancelBatchTimer);
+                contentWrapper.addEventListener('touchcancel', cancelTouches);
+                window.addEventListener('blur', cancelTouches);
+                window.addEventListener('pagehide', cancelTouches);
+                document.addEventListener('visibilitychange', () => { if (document.hidden)
+                    cancelTouches(); });
                 originalSelect.addEventListener('change', (event) => {
                     const newThemeName = event.target.value;
                     if (!newThemeName)

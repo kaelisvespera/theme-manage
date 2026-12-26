@@ -1,5 +1,5 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.9.2";
-import { bindDialog } from "./theme-tools.js?v=2.9.2";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.3";
+import { bindDialog } from "./theme-tools.js?v=2.9.3";
 export function extractThemeBaseName(name) {
     if (!name)
         return '';

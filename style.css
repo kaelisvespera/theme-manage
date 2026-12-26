@@ -1167,9 +1167,9 @@
 .tm-matrix-list,
 .tm-matrix-grid {
     flex: 1 !important;
-    min-height: 0 !important;
-    max-height: calc(85vh - 220px) !important;
-    max-height: calc(85dvh - 220px) !important;
+    min-height: 112px !important;
+    min-height: min(128px, 40dvh) !important;
+    max-height: none !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     display: flex !important;
@@ -1242,6 +1242,11 @@
     padding-top: 8px !important;
     border-top: 1px solid rgba(128, 128, 128, 0.2) !important;
     flex-wrap: wrap !important;
+}
+
+.tm-matrix-footer > div {
+    max-width: 100%;
+    flex-wrap: wrap;
 }
 
 .tm-tag-assign-dialog {
@@ -1886,6 +1891,10 @@ dialog.tm-colors-sheet .tm-color-choices, dialog.tm-colors-sheet .tm-color-modes
     gap: 6px;
 }
 dialog.tm-colors-sheet .tm-color-modes { flex: none; }
+dialog.tm-colors-sheet .tm-color-modes button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px currentColor;
+    font-weight: bold;
+}
 dialog.tm-colors-sheet .tm-color-choices { overflow: auto; overscroll-behavior: contain; }
 dialog.tm-colors-sheet section button {
     display: flex;

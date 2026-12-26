@@ -1,7 +1,7 @@
-import { T as __xT } from "./textTable.js?v=2.9.2";
-import { classify, families, palette, sampleImage } from "./theme-palette.js?v=2.9.2";
-import { sheet, accountPanel } from "./theme-tools.js?v=2.9.2";
-import { metadata, readImages, remapImages } from "./preview-store.js?v=2.9.2";
+import { T as __xT } from "./textTable.js?v=2.9.3";
+import { classify, families, isColorFilter, palette, sampleImage } from "./theme-palette.js?v=2.9.3";
+import { sheet, accountPanel } from "./theme-tools.js?v=2.9.3";
+import { metadata, readImages, remapImages } from "./preview-store.js?v=2.9.3";
 const icon = (id, fa, tip) => '<button class="menu_button" type="button" id="tm-' + id +
     '" title="' + tip + '" aria-label="' + tip + '"><i class="fa-solid fa-' + fa + '"></i></button>';
 export const toolbar = `
@@ -62,7 +62,7 @@ function colorChoices(mode) {
 }
 function showColors(trigger, steps, filter, commit) {
     let mode = steps.value;
-    const { dialog, $, close } = sheet(__xT("7sDWexwyXfa"), __xT("Xs5PFdMk2qIJ9MKCDuBVUgyBUkaMTrbz8qb2gBuaDyflCBsLkss05Zp0XuQo4pyLZwSBExYI48AzVezz6N5XwJMvzYbQY22aIpviVxELisMT7Lcz6hKsyD2h81Hy3lJ4J7RDO_McIRBzhqAqSzoz-7c3zzwLvHkHeeWBpSt0qfaSjIVr-5nroBbQKcOP7gXp0MM-PqGPzE9kQFx22Lt0gkdIyE4FqotpX18aABR9rCTZ-cmG37BkQW5wTBW5f-yyerql62_598z4ZRRgIWYAZIhxn5U8wplhxGjQWUC02vqXQOPROtLxWPxZuPjndl20lDU16qWWfXZIAzDXpXYW6VTDbRwq2G54xGSi6YLkECeS0aPrH7gKbgg4xWKSCcN73QSrAqnT2QL4G5HzKF4m0fP3GBbxPdOLTgluCXZQxRlKwT4AIlFVpN-h6PW_bXrBWvbWa66DtbWISix4toiNVHAQbGZKWl8zbZQ4CoYXoQXBAzqxro0HeCdC_9goCG_MtQNiOidVoN9VNXEwf0sGEyfF6Jx8lNFuRcsuNteHpfKfMwWpZLCwG-T3CuncTujD-ajA_FTFJ9NAt8BB_pgk6REHBbd5D-cyCvBUEd5UQnZAfrUxTjtLysJClsNgnpxttN92N1yyEXjsn8FYYMvIQw514IanLE5Z"));
+    const { dialog, $, close, message } = sheet(__xT("7sDWexwyXfa"), __xT("Xs5PFdMk2qIJ9MKCDuBVUgyBUkaMTrbz8qb2gBuaDyflCBsLkss05Zp0XuQo4pyLZwSBExYI48AzVezz6N5XwJMvzYbQY22aIpviVxELisMT7Lcz6hKsyD2h81Hy3lJ4J7RDO_McIRBzhqAqSzoz-7c3zzwLvHkHeeWBpSt0qfaSjIVr-5nroBbQKcOP7gXp0MM-PqGPzE9kQFx22Lt0gkdIyE4FqotpX18aABR9rCTZ-cmG37BkQW5wTBW5f-yyerql62_598z4ZRRgIWYAZIhxn5U8wplhxGjQWUC02vqXQOPROtLxWPxZuPjndl20lDU16qWWfXZIAzDXpXYW6VTDbRwq2G54xGSi6YLkECeS0aPrH7gKbgg4xWKSCcN73QSrAqnT2QL4G5HzKF4m0fP3GBbxPdOLTgluCXZQxRlKwT4AIlFVpN-h6PW_bXrBWvbWa66DtbWISix4toiNVHAQbGZKWl8zbZQ4CoYXoQXBAzqxro0HeCdC_9goCG_MtQNiOidVoN9VNXEwf0sGEyfF6Jx8lNFuRcsuNteHpfKfMwWpZLCwG-T3CuncTujD-ajA_FTFJ9NAt8BB_pgk6REHBbd5D-cyCvBUEd5UQnZAfrUxTjtLysJClsNgnpxttN92N1yyEXjsn8FYYMvIQw514IanLE5Z"));
     dialog.classList.add('tm-colors-sheet');
     trigger.setAttribute('aria-expanded', 'true');
     dialog.addEventListener('close', () => trigger.setAttribute('aria-expanded', 'false'), { once: true });
@@ -72,7 +72,9 @@ function showColors(trigger, steps, filter, commit) {
             el.setAttribute('aria-pressed', String(el.dataset.mode === mode));
         }
         grid.classList.toggle('tm-six', mode === '6');
-        const buttons = ['', __xT("XxcGYB7U"), ...colorChoices(mode)].map(name => {
+        const choices = ['', __xT("XxcGYB7U"), ...colorChoices(mode)];
+        message(choices.includes(filter.value) ? '' : __xT("Mq18uudZv5_WBb") + filter.value + __xT("FRt2iKMSgsk3EV1KywfykQtuI27q06_9qVpvAPj4Cjb"));
+        const buttons = choices.map(name => {
             const button = document.createElement('button');
             button.type = 'button';
             button.dataset.shade = name;
@@ -94,6 +96,7 @@ function showColors(trigger, steps, filter, commit) {
             if (mode === button.dataset.mode)
                 return;
             mode = button.dataset.mode;
+            commit(mode);
             draw();
         }
         else if (button.hasAttribute('data-shade')) {
@@ -125,40 +128,65 @@ export function createBrowser({ panel, catalog, bindings, active, rerender, loca
         mobileColor.classList.toggle('tm-filtered', Boolean(filter.value));
         mobileColor.style.setProperty('--tm-shade', samples[filter.value] || '');
     }
-    function options() {
-        filter.replaceChildren(new Option(__xT("adzUChFOLuW"), ''));
-        for (const name of colorChoices(steps.value))
-            filter.add(new Option(name, name));
-        filter.add(new Option(__xT("XxcGYB7U"), __xT("XxcGYB7U")));
+    function options(name) {
+        const choices = colorChoices(steps.value);
+        const select = [new Option(__xT("adzUChFOLuW"), ''), ...choices.map(color => new Option(color, color)), new Option(__xT("XxcGYB7U"), __xT("XxcGYB7U"))];
+        if (name && name !== __xT("XxcGYB7U") && !choices.includes(name)) {
+            const current = new Option(name, name);
+            current.hidden = true;
+            select.push(current);
+        }
+        filter.replaceChildren(...select);
+        filter.value = name;
     }
-    function selectColor(mode, name, changeMode = mode !== steps.value) {
-        if (changeMode) {
-            steps.value = mode;
-            localStorage.setItem('themeManager_colorSteps', mode);
-            options();
+    let preferred = steps.value;
+    let chosen = localStorage.getItem('themeManager_colorFilter') || '';
+    if (!isColorFilter(chosen))
+        chosen = '';
+    function remember(key, value) {
+        try {
+            localStorage.setItem(key, value);
+        }
+        catch {
+            globalThis.toastr?.warning?.(__xT("lLndK_uWxovod2KnbkuDpjkwAjxUn4T-WD28PKAfDHU_GwWx_SMy58Q6-IK_Vp"));
+        }
+    }
+    function selectColor(mode, name = chosen) {
+        if (preferred !== mode) {
+            preferred = steps.value = mode;
+            remember('themeManager_colorSteps', mode);
+            options(name);
+        }
+        if (name === chosen)
+            return;
+        chosen = name;
+        for (const option of filter.options) {
+            if (option.hidden) {
+                option.remove();
+                break;
+            }
         }
         filter.value = name;
+        remember('themeManager_colorFilter', name);
         syncFilter();
         rerender(true);
     }
     mobileColor.addEventListener('click', () => showColors(mobileColor, steps, filter, selectColor));
     syncView();
-    options();
+    options(chosen);
+    syncFilter();
     toggle.addEventListener('click', () => {
         gallery = !gallery;
         localStorage.setItem('themeManager_view', gallery ? 'gallery' : 'list');
         syncView();
         rerender(true);
     });
-    steps.addEventListener('change', () => selectColor(steps.value, '', true));
+    steps.addEventListener('change', () => selectColor(steps.value));
     count.addEventListener('change', () => {
         localStorage.setItem('themeManager_gallerySize', count.value);
         rerender(true);
     });
-    filter.addEventListener('change', () => {
-        syncFilter();
-        rerender(true);
-    });
+    filter.addEventListener('change', () => selectColor(steps.value, filter.value));
     function getInfo() {
         if (!pending)
             pending = metadata().catch(() => new Map()).then(data => {
@@ -185,7 +213,7 @@ export function createBrowser({ panel, catalog, bindings, active, rerender, loca
         const chosen = filter.value;
         if (!chosen)
             return null;
-        const group = steps.value === '6' && families.find(row => row[0] === chosen);
+        const group = families.find(row => row[0] === chosen);
         const allowed = new Set(group ? group.slice(1) : [chosen]);
         return name => allowed.has(classify(shade(name)));
     }
@@ -270,7 +298,7 @@ export function createBrowser({ panel, catalog, bindings, active, rerender, loca
     }
     async function preview(name) {
         try {
-            const { managePreviews } = await import("./preview-manager.js?v=2.9.2");
+            const { managePreviews } = await import("./preview-manager.js?v=2.9.3");
             managePreviews({ name, catalog, drawPreview, bindings, sampleBackground, refresh });
         }
         catch {
@@ -343,7 +371,7 @@ export function createBrowser({ panel, catalog, bindings, active, rerender, loca
     $('library').addEventListener('click', () => preview(null));
     $('account').addEventListener('click', accountPanel);
     $('updates').addEventListener('click', () => {
-        const { dialog } = sheet(__xT("Ogvi35n0Jw_3-FLQ"), __xT("nPacTkiUCtxDC31HdSGrYQnntCYnbiC52wPG0qQh_IeIx_PwSfqeh5waLkrUZi4AkOo1jh8bDrlQxqoKVo4fH1yV04vP35-44B9g4gzXjHFxjVDSIV27DdUnWGrBTpWDiFJb16fvmYPtbFVXvCJ-R8AKos9_8LKcw628FaLW6x7k7y9Qv0x-7lT_YUhtDwD7tmuq6gmDXzwGon0wFBH-i7e_hFJgjJGjgmwADi0ajTMgUqd1ltMHn7y0r_qCxLsQviV72_U0ADCJiStSoWBlWaY4NVdQzETa6EX5zTl_J4PrWJBsKh4aswD2Sk9RlXCZpNb4H68zKkgRLQjxXlMMYRvKl4VNW4-3POrnHMaDg2an3wDokbrVBQziTd0HbR77kFBj1lpfXHlM1G6FJqS9CxYKTQq5vRuuHjgFZ_pBI_LAX2Ee7CEqenTG7ItWqoQDuRQHJWW9lK4ede00KjtHmNU293Df7ocm8lH41dJV4Psrflo0VHDEMJlxszaH8G3kqKu8xkNdMSaJHalwY6zEIlODdo5zpIQa-DP7kYv3yyKy1H3FVZ9Owfv5UdcFAQ1aZNU7QXvP8OKjCANVvfgffGuOlHCerBey_TzCCCp0R_AMMfQ-uQjF64WgxBdSs-Ta0A4Hitktg_Now0Apqf16oaA37yZ3vkbaXjmDQjoPD2NIRP0yKovqpf-r_1N3sCoScNT1A14VwvvyZs6kuB1TSJbrqgFC_7jfkxy1yKxugz74AdTdqi3Pl0gW78MLNgrWlQEqAr8ZRWbrV690CjPSbm8gAaZqaoqYBlIgiQcPI2t9dUs71ns-qGT0yBYVtCbQaGqCJkP58Y3-u8CZzRAXPMPc8Kbok3Bw-nGkMtX61dowH2eqB0rGDtHFV2tMBZUbmR3eoPcDrRIllqj7"));
+        const { dialog } = sheet(__xT("Ogvi35n0Jw_3-FLQ"), __xT("vcqTXeawHEE3fExWj_0C2E8UbxTonDQB-ZTQQzZMzUBiOnR0RYkpDu3Vhn_vWlNxlOYLBvOj9biZ-LXLNPE7Qrks2XxLhn7kGcD9HfgWR_wSfLb45P5qddNimhjU9lSUXXe_MtOJnEgMAA-OqQ-CjNpbedWrQ4HtkW2ipqSsnoAQnxkbx9svfzk3UoF0yHWQBEOVUPbND7V5W5f-aqYWKkeEyJm-MOOBdThCFd87dL42YmrDHr0KjtGtXpDxoh485Izcjuf3KJ49_tdkYv-HAPlBICd6UsxrlqTDuxLCsozhMvIAz9nsye3Mq25l3pbrngUWcpGjT3kXeHLi-4B35bpohFrpmFEicLrZ4hZ8YKSin3P85BHFtEcBb32vTKM46kdCBCf7afY8xQRAYgoQOkl_CvfmZ7j_ImEanlqTj7Fcgt8DFzU1TE43A3as2bPzxC-NligyzN0laQzfF7xDRq8BwZHPGUfZGeoEOt8GFi-MJCNsJ-TTQy1WULozYaGEvNSYXk5LhEyihNSBSbd-ew4ns4JoeE5r4cLIHjRg8GWpYLnQiOls-83VEWBFJexYfE232Pth-JKp6g9enjJJ6VGMpuQAWTZxB2EG7g2qJxNQMU4cnvzgGMKWXHjTTIeskXFLSS8SGefIoxZYrzwnDid6fH4nd8QqjKq3eTSLWaFcM_5eKwOu1zWOPmy6xMLeAKxIPVqwaj2qlFIJM99wTrZ4aUE2pK7rwIuejr9FB_9z8bSMpi4KTxHwDRHRTxJq5-otYGtlelcw7tOKobxyqi3rPxZYutDZkZMY9CBnZy8j4SHDoyQObhRw9HNQf6oC9M-0cmIltnSvN0Ftfr4GQmkm1iQ8QpQmNeNrUqse8tC9uxNIUo7FJLlKWewB238vpMP7r0C-9fTJZ9y5IoOOt2HvqKKeYaZp5GMtC9qlesSbiJQLlFPOpv0a5ijobxvbpUdgTnbrYrH-tgpzIX2oHa6sljVu6W"));
         dialog.classList.add('tm-release-notes');
     });
     $('locate').addEventListener('click', () => locate(active()));

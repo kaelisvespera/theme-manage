@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=2.9.2";
+import { T as __xT } from "./textTable.js?v=2.9.3";
 export function initAvatarReplace(config) {
     const { ENABLE_REPLACE_AVATAR_BTN_KEY = 'themeManager_enableReplaceAvatarBtn', toastr } = config;
     function removeReplaceImageButtons() {

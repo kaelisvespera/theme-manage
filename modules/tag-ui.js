@@ -1,6 +1,6 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.9.2";
-import { organize } from "./theme-tools.js?v=2.9.2";
-import { reorderTags as defaultReorderTags } from "./tag-manager.js?v=2.9.2";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.3";
+import { organize } from "./theme-tools.js?v=2.9.3";
+import { reorderTags as defaultReorderTags, indexTagTree } from "./tag-manager.js?v=2.9.3";
 export function initTagUI(config) {
     const { loadThemeTags, saveThemeTags, isSubtagsEnabled, getValidInstalledThemeNames = () => new Set(), escapeHtml, getAdaptivePopoverBg = () => 'rgba(28, 28, 36, 0.98)', softRefreshUI = () => { }, applyKeywordMappings = () => { }, openAutoGroupWizard = () => { }, callGenericPopup, toastr, ENABLE_SUBTAGS_KEY = 'themeManager_enableSubtags', getIsBatchEditMode = () => false, getSelectedForBatch = () => new Set(), resetBatchSelection = () => { }, reorderTags = defaultReorderTags } = config;
     async function openTagKeywordsModal(tag, onSave) {
@@ -132,7 +132,7 @@ export function initTagUI(config) {
         await callGenericPopup(popupHtml, 2, null, {
             title: __xT("fX0BqXIAb1C"),
             okButton: __xT("VFLtip"),
-            cancelButton: __xT("g6NIXp"),
+            cancelButton: false,
             wide: true,
             onOpen: (popup) => {
                 const dlg = popup.dlg;
@@ -145,7 +145,33 @@ export function initTagUI(config) {
                         content.style.overflowY = 'auto';
                     }
                 }
+                let openMenu, drag;
+                const closeMenu = () => {
+                    if (openMenu)
+                        openMenu.style.display = 'none';
+                    openMenu = null;
+                };
+                dlg.addEventListener('click', e => {
+                    const btn = e.target.closest('.tm-tag-more-btn');
+                    const menu = btn?.parentElement.querySelector('.tm-tag-more-menu');
+                    const alreadyOpen = openMenu === menu;
+                    closeMenu();
+                    if (!menu || alreadyOpen)
+                        return;
+                    openMenu = menu;
+                    const bgSolid = getAdaptivePopoverBg();
+                    menu.style.setProperty('background', bgSolid, 'important');
+                    menu.style.setProperty('background-color', bgSolid, 'important');
+                    menu.style.setProperty('opacity', '1', 'important');
+                    menu.style.border = '1px solid var(--SmartThemeBorderColor, rgba(255,255,255,0.18))';
+                    menu.style.boxShadow = '0 6px 16px var(--SmartThemeShadowColor, rgba(0,0,0,0.6))';
+                    menu.style.color = 'var(--SmartThemeBodyColor, #ffffff)';
+                    menu.style.display = 'flex';
+                }, true);
                 const renderList = () => {
+                    closeMenu();
+                    drag?.();
+                    const tree = subtagsEnabled ? indexTagTree(tags) : null;
                     const listContainer = dlg.querySelector('#tags-management-list');
                     if (!listContainer)
                         return;
@@ -160,7 +186,7 @@ export function initTagUI(config) {
                     const foldControls = dlg.querySelector('#tm-tree-fold-controls');
                     if (foldControls) {
                         foldControls.style.display = subtagsEnabled ? 'inline-flex' : 'none';
-                        const parentTagsWithDepth = getParentTagsWithDepth();
+                        const parentTagsWithDepth = tree?.parents || [];
                         const allCollapsed = parentTagsWithDepth.length > 0 && parentTagsWithDepth.every(p => collapsedTagIds.has(p.tag.id));
                         const allExpanded = parentTagsWithDepth.length > 0 && parentTagsWithDepth.every(p => !collapsedTagIds.has(p.tag.id));
                         const expBtn = dlg.querySelector('#tm-step-expand-tree-btn');
@@ -185,26 +211,26 @@ export function initTagUI(config) {
                             const kwCount = t.keywords ? t.keywords.length : 0;
                             const isChecked = selectedTagIds.has(t.id);
                             html += `
-                                <li class="tm-flat-tag-item" data-id="${t.id}" data-index="${idx}" draggable="true" style="display:flex; justify-content:space-between; padding:6px 8px; background:rgba(255,255,255,0.04); margin-bottom:4px; border-radius:4px; align-items:center;">
+                                <li class="tm-flat-tag-item" data-id="${escapeHtml(t.id)}" data-index="${idx}" draggable="true" style="display:flex; justify-content:space-between; padding:6px 8px; background:rgba(255,255,255,0.04); margin-bottom:4px; border-radius:4px; align-items:center;">
                                     <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1; overflow:hidden;">
-                                        ${isBatchDeleteMode ? `<input type="checkbox" class="tm-batch-tag-chk" data-id="${t.id}" ${isChecked ? 'checked' : ''} style="margin:0;">` : ''}${__xT("97SHYCYq5J0jJ1olGEIuqLfLFBHkDM6i2yYs31UcTVParBv0rRgdFHOxHYK-_TFiwwSLXui-2CNAbW1NMAE3yBUuyPqroq6bWs4kPCoIjB0BRSR8eIowofOvheFndmrTSRPsU_T6PiWTDZW7z2fyOLxD2qrs5PGbZM3sj7fAwctatAEhsiDhCYusyz7EK5MYdZtOpysxrFl8Ztt_iHujwXxEmeq6HfPoxSDD8kLKcrOmkX3pvH0ZGsomIiuQPfpIViyRqsx4tMSPESJXr2_KxRM2aU3bLNLnAg1YadseBjEpF7BIo_otDcJ6qKLe9GyPDI0JxxbNn4NxhCEeyjLQszi6FBDfhqVHiuajwNByyniHw8ZlI52PTe_XiE9LnNNFPUXJyaDkZ18LZ-PSnpL2d7y1z1XPZOOg4W7vXfHBBglnZkj9QDK3zwZYc1IXIBXHb17MqsZh1sBxQWZEIMDTcM0mEJI2Vodp81YivOEF7UIHv-JlnrXC3Z1Hh70BrQAOlaElBTJfi309sNQdaHv0FtkLHfYhuRb2v654gSxNrgU4dHE2ndpLDJdCJyhREW5sVTCXo6zoxoBoVDeLEqq5Ht-gGkRaLgkYqkRwyJ1CYB6AuZFxbmtvdZtfEjf5meSBu1zYxAp3cMg-Dqhm8AiqPQB6AnCRcHJnNyGEi4tW-Ct6Wu4MpR-Pl4wO1vs-knqGUYR0x12EYVcFVSxGJq8sucomaS-uM57YhXCv1UkoVULE8krIxkBgWEVabcPFL5qn8Mh5mlvQVzs18TsSBBLJ5jJmbYgQ_k58d5hXY4ALc0qPyXdjShYxYMLvCHerGAvP7dB_ISBSFQbpru8vA1gbE3en_bZSOtcevssPSp6BnXmQGaG7YYaDgrguzI6mIez0EetftgukTUJEFz5QQxbLNESxcLNogj-0gLO_PGBr85r21Q2uwxD1hiGEBwQyTOcyaTIGdduFSgn-Q5QyJzIxgTwLWuFU39Ua7nhj3XB8idlAZ6p2VcmWFR3gi-JEglJTf1Hv_3qWA3qTlH6IR-cNA-vuCL6_DIQdjS7JDJao8suaYIx_dLjGFWcvfMpT4okjpPPf30ANaInhWQpa7S8Yzh-b36jGjy6Lx87AZPe5XrmQ4nWUWgXiF8YNERhAeAzjDLyalUiT2Ip0vWtJfWsTknwV3iU1Sg8lCGWqjERhFTMB_gzx6wjUeK2AaIHSSvb_RIRhkFQSjpalA0eZ")}${escapeHtml(t.name)}</span>
+                                        ${isBatchDeleteMode ? `<input type="checkbox" class="tm-batch-tag-chk" data-id="${escapeHtml(t.id)}" ${isChecked ? 'checked' : ''} style="margin:0;">` : ''}${__xT("97SHYCYq5J0jJ1olGEIuqLfLFBHkDM6i2yYs31UcTVParBv0rRgdFHOxHYK-_TFiwwSLXui-2CNAbW1NMAE3yBUuyPqroq6bWs4kPCoIjB0BRSR8eIowofOvheFndmrTSRPsU_T6PiWTDZW7z2fyOLxD2qrs5PGbZM3sj7fAwctatAEhsiDhCYusyz7EK5MYdZtOpysxrFl8Ztt_iHujwXxEmeq6HfPoxSDD8kLKcrOmkX3pvH0ZGsomIiuQPfpIViyRqsx4tMSPESJXr2_KxRM2aU3bLNLnAg1YadseBjEpF7BIo_otDcJ6qKLe9GyPDI0JxxbNn4NxhCEeyjLQszi6FBDfhqVHiuajwNByyniHw8ZlI52PTe_XiE9LnNNFPUXJyaDkZ18LZ-PSnpL2d7y1z1XPZOOg4W7vXfHBBglnZkj9QDK3zwZYc1IXIBXHb17MqsZh1sBxQWZEIMDTcM0mEJI2Vodp81YivOEF7UIHv-JlnrXC3Z1Hh70BrQAOlaElBTJfi309sNQdaHv0FtkLHfYhuRb2v654gSxNrgU4dHE2ndpLDJdCJyhREW5sVTCXo6zoxoBoVDeLEqq5Ht-gGkRaLgkYqkRwyJ1CYB6AuZFxbmtvdZtfEjf5meSBu1zYxAp3cMg-Dqhm8AiqPQB6AnCRcHJnNyGEi4tW-Ct6Wu4MpR-Pl4wO1vs-knqGUYR0x12EYVcFVSxGJq8sucomaS-uM57YhXCv1UkoVULE8krIxkBgWEVabcPFL5qn8Mh5mlvQVzs18TsSBBLJ5jJmbYgQ_k58d5hXY4ALc0qPyXdjShYxYMLvCHerGAvP7dB_ISBSFQbpru8vA1gbE3en_bZSOtcevssPSp6BnXmQGaG7YYaDgrguzI6mIez0EetftgukTUJEFz5QQxbLNESxcLNogj-0gLO_PGBr85r21Q2uwxD1hiGEBwQyTOcyaTIGdduFSgn-Q5QyJzIxgTwLWuFU39Ua7nhj3XB8idlAZ6p2VcmWFR3gi-JEglJTf1Hv_3qWA3qTlH6IR-cNA-vuCL6_DIQdjS7JDJao8suaYIx_dLjGFWcvfMpT4okjpPPf30ANaInhWQpa7S8Yzh-b36jGjy6Lx87AZPe5XrmQ4nWUWgXiF8YNERhAeAzjDLyalUiT2Ip0vWtJfWsTknwV3iU1Sg8lCGWqjERhFTMB_gzx6wjUeK2AaIHSSvb_RIRhkFQSjpalA0eZ")}${escapeHtml(t.name)}</span>
                                         <small style="opacity:0.6; flex-shrink:0; white-space:nowrap;">(${filterValid(t.themes).length})</small>
                                         ${kwCount > 0 ? `<small style="opacity:0.5; flex-shrink:0; white-space:nowrap;">[${kwCount}${__xT("uV7g6SHHB4TUv9XNvuFunp95vkP")}` : ''}
                                     </div>
                                     <div style="display:flex; gap:3px; align-items:center; flex-shrink:0; position:relative;">
-                                        <button class="menu_button keywords-tag-inline tm-btn-icon-only" data-id="${t.id}${__xT("bMizHYv5wZ575OxY9uTC2Ekax5TmQl6LEKhRALEoYZ9SMTVQmpK3m1IVCgRKUrbLtJKOBNSYOS2jQBAdmoDt36XMCqIskHWMCw68tQxNQssWB2gaXZg_noCsKLYxfyUx3R1kGge2SA-P7AKCChiY2lyyTkLmX285TlsigSzQz4jHY9n6aLYzcNVM9IKroEA1kElT-D2zXsB-tceDg2VRSD2xuNPvbcMSbnk2NJ-7-aMTjKvYD3oLB65KLe1k3WESlGo3q2_Rqfg42gSigZ5s57RPqXswwA7g46WEt_3XxubMf1iUF8MNzIsADC2m1C3pestf9TmmtgyUg3V2bwHMf8THGiLX_v-sd59k5W5esDGOwxIdZNMmmKxWEdSQWemw8bGKvzyvAlbZyhxTOXyXxGRJW9yKXcTru_I3V8apnQEAQLkn48SYKVT-9JmtoPIEEV5IeFm6")}${t.id}${__xT("fUryj40mMvYo7r_DwruxZD7cN91TWZjQ-JwvkguF0TRclS_0V3fkIvMD3FMisnIGH8tRhvzhbrgVHp-Z4Qu1FXuSTxZrYtt6uAFv6LM7Ch5s6nDVae3QzlwvfnRzTj_IEJlkGoZ23b3k0PTILZZzEvUIuQueebLE8LE1bKnVdJ58Vr6UY__rFeMFQFcgAV3_lEZrls58i-1IMjvtclN4DQGQsOT12ObMvCbxTqqulonphDDryYaRNdujX9ZLDsCwKvCWpWUPwSLlKAOHnQnvFO0YoGeMISakiFvOz7s8oBaqoiteJtob-MbHVx3nebfb_yEqsepwTjMYXHxpa0T1JWWfC4hsmjtW6BR1GZK0tN7D6RpEKtHgs-t_j6H4fCjkbeN1yYbL3m8zWfwHb06PPOKARwGtsajNSV5nCXUCpSBvkU7gAmyJUhB7")}${t.id}${__xT("ic9NFSwkF3S7bEXb2oIdn9w_L3LB_muxKnQ5z0I2yA-PmGcsJitGSTfBfV-WYTp1iEexRjxDURq-KEcpSv9beA5p-9h_YBBdu8VHykgkYSaZElkCt7d4NY4YUU-6224YYf-5B2qfYU7obUmm47_8cnKRqCoRO9rHJJg8bXe_zvaa3-dJkwk7lqB4B-QeFP9-YDGRnjEXxy-ekgyw7w_XTvUgfCMT7ti_HmJoHi_fpv0BQ-kDk6Q6nH4IzGBLqQEXPEORGK1--8HD3GO-7fqy1Pi8idhAzZUeNc7fcLg9InoXNWsiylm4i7CyppVlcLvx0ErrJ8pMEH0QwZ3GoGIlnXuuk1VU36hWJAGk7fNhV4RXN-2ic1Qq4_ANC0rQE2e9FQhX9K-YtOrg8W")}${t.id}" style="display:none; position:absolute; right:0; top:100%; margin-top:2px; z-index:99999; border:1px solid var(--SmartThemeBorderColor, rgba(255,255,255,0.18)); border-radius:6px; padding:4px; box-shadow:0 6px 16px var(--SmartThemeShadowColor, rgba(0,0,0,0.6)); flex-direction:row; gap:4px; align-items:center; color:var(--SmartThemeBodyColor, #ffffff); writing-mode:horizontal-tb !important; white-space:nowrap;">
-                                            <button class="menu_button move-flat-up tm-btn-icon-only" data-id="${t.id}${__xT("QFF85sEatl7k_ZWCMvJQEdehU6N_URflhBufrHVf")}${idx === 0 ? 'disabled style="opacity:0.3;"' : ''}><i class="fa-solid fa-arrow-up"></i></button>
-                                            <button class="menu_button move-flat-down tm-btn-icon-only" data-id="${t.id}${__xT("QFF85sEatl7k_ZWCMvJQEdehU6NjURflhBufrHVf")}${idx === tags.length - 1 ? 'disabled style="opacity:0.3;"' : ''}><i class="fa-solid fa-arrow-down"></i></button>
-                                            <button class="menu_button move-tag-inline tm-btn-icon-only" data-id="${t.id}${__xT("-Q1KCwLmhtrp5RPtOgc0uI-yseEH5lM_WHy_5EJHEfiz-EbfUXpP4ilcrwqOWyo6SObEEflFZ2jXLCJuk1K01x8FlcA29-vUIZFajFRrfOAJ2I-dbhPdRvEvKdn-FkfwVmno1lZJKkoQdU_kN4YX3Q0bSlyDYhNBAgw1hGJt0SXT_zc2qoWKBxlT5ycad3KrcmXhskcKCMkkuJyckWoIDwPKr7A7gkjhQIgUtAVovCtRVmEfFpyEsgm8a-xQG5mqkBzA30IOVXdymwJA2Uko0nOz0j3UvJn3AeWD-vrBWSVQy6vYOa8pw5B8CiLETmcCmV_Vfuf41d0MtOYbihCKU_iMZ3jivZeJfeRVI7w73cZ_UMxryDqpZp6oPDYeOe5z1yAIdpt7dDOtIbJajD2DUFP1ZAS20Ovq3QKZAb9SIDwMERlVpsnVGBm-Fp7_JJ0r2cXcPjO_rMa1rG-cIUbSqlXAOtjoVL2RVyDZnm516i0w-7768SN_nP1E8IYY8lk2")}${t.id}${__xT("M45kbWVW0u_Q49_H2sks1a8AH6BJF0JsrPnKCU2y0STwEeN3Xc63DmpdijQKbxB2n2Dp9qfhWqyD8Mej-_P9_2l59CGgbCwGQiPzQzW-UldZQ-Grmomx_7qmT7DJoogHcY_X95R3Xq_fNIGta_Dl8eEeF3anEN54uEoPy1e-3B3YD1Jta-GMF-19gQ-E8iMU5wzPbWtF9FP01G3ZiVwrlSsfwzntqjZ6Tre8BpmaytWvX5fSTCpgeUvaLpS7ugPMQ4xWcvjUEC3LDU1dr6zE_tJkgD3FHMNttgZw9uYkPRGz-fi6Oiqy9kgNUmGMjhCrwt9tbBNaxGSsIlisJp2UkVVoKIrYL7ny5kt2tVSVx3ccDSwV0w7Gw3759K24m1C_Jcw32tt0ddwhQi2ysgUWnp9Lmy7cRzZsU0FxbtT-b8v_U-kSyU49B2e4USMICYB6qA2ZLDz6QPFQhaVmd17X2fEZhTZrEekYBI1ocyrHkAIHoeHx7XEvnynB4ZJlD8AOiE4RrOAe_UnbQDVYxUtWX0bPuvRBc9MpCI-E0vAftCtqfDH7sekmEbZG8XUAMPr2o8w9QHpdPr-ta0-2aoKQo0XvEqSK91RH5i85cPd_kUIvDAxYaqh_AQmJzFGA2YwkSFknJ2AKGtM5Io1NLm1UjqTwPyCQUXuy1rsQJFn5mVh1-ZW2tNGnXJ5oW4hLhE5OZckccClLTFZuMC8O96-LVHjcSDMfhsTjmsrY7Qvs8fTwDTmxhklHwjj0ynovUdVc5koJqvh_")}`;
+                                        <button class="menu_button keywords-tag-inline tm-btn-icon-only" data-id="${escapeHtml(t.id)}${__xT("bMizHYv5wZ575OxY9uTC2Ekax5TmQl6LEKhRALEoYZ9SMTVQmpK3m1IVCgRKUrbLtJKOBNSYOS2jQBAdmoDt36XMCqIskHWMCw68tQxNQssWB2gaXZg_noCsKLYxfyUx3R1kGge2SA-P7AKCChiY2lyyTkLmX285TlsigSzQz4jHY9n6aLYzcNVM9IKroEA1kElT-D2zXsB-tceDg2VRSD2xuNPvbcMSbnk2NJ-7-aMTjKvYD3oLB65KLe1k3WESlGo3q2_Rqfg42gSigZ5s57RPqXswwA7g46WEt_3XxubMf1iUF8MNzIsADC2m1C3pestf9TmmtgyUg3V2bwHMf8THGiLX_v-sd59k5W5esDGOwxIdZNMmmKxWEdSQWemw8bGKvzyvAlbZyhxTOXyXxGRJW9yKXcTru_I3V8apnQEAQLkn48SYKVT-9JmtoPIEEV5IeFm6")}${escapeHtml(t.id)}${__xT("fUryj40mMvYo7r_DwruxZD7cN91TWZjQ-JwvkguF0TRclS_0V3fkIvMD3FMisnIGH8tRhvzhbrgVHp-Z4Qu1FXuSTxZrYtt6uAFv6LM7Ch5s6nDVae3QzlwvfnRzTj_IEJlkGoZ23b3k0PTILZZzEvUIuQueebLE8LE1bKnVdJ58Vr6UY__rFeMFQFcgAV3_lEZrls58i-1IMjvtclN4DQGQsOT12ObMvCbxTqqulonphDDryYaRNdujX9ZLDsCwKvCWpWUPwSLlKAOHnQnvFO0YoGeMISakiFvOz7s8oBaqoiteJtob-MbHVx3nebfb_yEqsepwTjMYXHxpa0T1JWWfC4hsmjtW6BR1GZK0tN7D6RpEKtHgs-t_j6H4fCjkbeN1yYbL3m8zWfwHb06PPOKARwGtsajNSV5nCXUCpSBvkU7gAmyJUhB7")}${escapeHtml(t.id)}${__xT("ic9NFSwkF3S7bEXb2oIdn9w_L3LB_muxKnQ5z0I2yA-PmGcsJitGSTfBfV-WYTp1iEexRjxDURq-KEcpSv9beA5p-9h_YBBdu8VHykgkYSaZElkCt7d4NY4YUU-6224YYf-5B2qfYU7obUmm47_8cnKRqCoRO9rHJJg8bXe_zvaa3-dJkwk7lqB4B-QeFP9-YDGRnjEXxy-ekgyw7w_XTvUgfCMT7ti_HmJoHi_fpv0BQ-kDk6Q6nH4IzGBLqQEXPEORGK1--8HD3GO-7fqy1Pi8idhAzZUeNc7fcLg9InoXNWsiylm4i7CyppVlcLvx0ErrJ8pMEH0QwZ3GoGIlnXuuk1VU36hWJAGk7fNhV4RXN-2ic1Qq4_ANC0rQE2e9FQhX9K-YtOrg8W")}${escapeHtml(t.id)}" style="display:none; position:absolute; right:0; top:100%; margin-top:2px; z-index:99999; border:1px solid var(--SmartThemeBorderColor, rgba(255,255,255,0.18)); border-radius:6px; padding:4px; box-shadow:0 6px 16px var(--SmartThemeShadowColor, rgba(0,0,0,0.6)); flex-direction:row; gap:4px; align-items:center; color:var(--SmartThemeBodyColor, #ffffff); writing-mode:horizontal-tb !important; white-space:nowrap;">
+                                            <button class="menu_button move-flat-up tm-btn-icon-only" data-id="${escapeHtml(t.id)}${__xT("QFF85sEatl7k_ZWCMvJQEdehU6N_URflhBufrHVf")}${idx === 0 ? 'disabled style="opacity:0.3;"' : ''}><i class="fa-solid fa-arrow-up"></i></button>
+                                            <button class="menu_button move-flat-down tm-btn-icon-only" data-id="${escapeHtml(t.id)}${__xT("QFF85sEatl7k_ZWCMvJQEdehU6NjURflhBufrHVf")}${idx === tags.length - 1 ? 'disabled style="opacity:0.3;"' : ''}><i class="fa-solid fa-arrow-down"></i></button>
+                                            <button class="menu_button move-tag-inline tm-btn-icon-only" data-id="${escapeHtml(t.id)}${__xT("-Q1KCwLmhtrp5RPtOgc0uI-yseEH5lM_WHy_5EJHEfiz-EbfUXpP4ilcrwqOWyo6SObEEflFZ2jXLCJuk1K01x8FlcA29-vUIZFajFRrfOAJ2I-dbhPdRvEvKdn-FkfwVmno1lZJKkoQdU_kN4YX3Q0bSlyDYhNBAgw1hGJt0SXT_zc2qoWKBxlT5ycad3KrcmXhskcKCMkkuJyckWoIDwPKr7A7gkjhQIgUtAVovCtRVmEfFpyEsgm8a-xQG5mqkBzA30IOVXdymwJA2Uko0nOz0j3UvJn3AeWD-vrBWSVQy6vYOa8pw5B8CiLETmcCmV_Vfuf41d0MtOYbihCKU_iMZ3jivZeJfeRVI7w73cZ_UMxryDqpZp6oPDYeOe5z1yAIdpt7dDOtIbJajD2DUFP1ZAS20Ovq3QKZAb9SIDwMERlVpsnVGBm-Fp7_JJ0r2cXcPjO_rMa1rG-cIUbSqlXAOtjoVL2RVyDZnm516i0w-7768SN_nP1E8IYY8lk2")}${escapeHtml(t.id)}${__xT("M45kbWVW0u_Q49_H2sks1a8AH6BJF0JsrPnKCU2y0STwEeN3Xc63DmpdijQKbxB2n2Dp9qfhWqyD8Mej-_P9_2l59CGgbCwGQiPzQzW-UldZQ-Grmomx_7qmT7DJoogHcY_X95R3Xq_fNIGta_Dl8eEeF3anEN54uEoPy1e-3B3YD1Jta-GMF-19gQ-E8iMU5wzPbWtF9FP01G3ZiVwrlSsfwzntqjZ6Tre8BpmaytWvX5fSTCpgeUvaLpS7ugPMQ4xWcvjUEC3LDU1dr6zE_tJkgD3FHMNttgZw9uYkPRGz-fi6Oiqy9kgNUmGMjhCrwt9tbBNaxGSsIlisJp2UkVVoKIrYL7ny5kt2tVSVx3ccDSwV0w7Gw3759K24m1C_Jcw32tt0ddwhQi2ysgUWnp9Lmy7cRzZsU0FxbtT-b8v_U-kSyU49B2e4USMICYB6qA2ZLDz6QPFQhaVmd17X2fEZhTZrEekYBI1ocyrHkAIHoeHx7XEvnynB4ZJlD8AOiE4RrOAe_UnbQDVYxUtWX0bPuvRBc9MpCI-E0vAftCtqfDH7sekmEbZG8XUAMPr2o8w9QHpdPr-ta0-2aoKQo0XvEqSK91RH5i85cPd_kUIvDAxYaqh_AQmJzFGA2YwkSFknJ2AKGtM5Io1NLm1UjqTwPyCQUXuy1rsQJFn5mVh1-ZW2tNGnXJ5oW4hLhE5OZckccClLTFZuMC8O96-LVHjcSDMfhsTjmsrY7Qvs8fTwDTmxhklHwjj0ynovUdVc5koJqvh_")}`;
                         });
                         html += '</ul>';
                         listContainer.innerHTML = html;
                     }
                     else {
                         let html = '<div class="tm-subtags-tree">';
-                        const rootTags = tags.filter(t => !t.parentId || !tags.some(p => p.id === t.parentId));
+                        const rootTags = tree.roots;
                         const renderSubtagTreeNodeHTML = (nodeTag, depth, siblings, idx) => {
-                            const childTags = tags.filter(t => t.parentId === nodeTag.id);
+                            const childTags = tree.childrenOf(nodeTag);
                             const hasChildren = childTags.length > 0;
                             const isChecked = selectedTagIds.has(nodeTag.id);
                             const isCollapsed = collapsedTagIds.has(nodeTag.id);
@@ -212,10 +238,10 @@ export function initTagUI(config) {
                             const themeCount = filterValid(nodeTag.themes).length;
                             const iconClass = depth === 0 ? (hasChildren && isCollapsed ? 'fa-solid fa-folder' : 'fa-solid fa-folder-open') : 'fa-solid fa-tag';
                             let nodeHtml = `
-                                <div class="tm-tree-node-card" data-id="${nodeTag.id}" data-depth="${depth}" style="margin-left:${depth * 10}px; margin-bottom:4px;">
-                                    <div class="tm-tree-node-header" data-id="${nodeTag.id}" draggable="true" style="display:flex; justify-content:space-between; padding:5px 8px; background:${depth === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)'}; border-radius:4px; align-items:center; border:1px solid rgba(128,128,128,0.15);">
+                                <div class="tm-tree-node-card" data-id="${escapeHtml(nodeTag.id)}" data-depth="${depth}" style="margin-left:${depth * 10}px; margin-bottom:4px;">
+                                    <div class="tm-tree-node-header" data-id="${escapeHtml(nodeTag.id)}" draggable="true" style="display:flex; justify-content:space-between; padding:5px 8px; background:${depth === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)'}; border-radius:4px; align-items:center; border:1px solid rgba(128,128,128,0.15);">
                                         <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1; overflow:hidden;">
-                                            ${isBatchDeleteMode ? `<input type="checkbox" class="tm-batch-tag-chk" data-id="${nodeTag.id}" ${isChecked ? 'checked' : ''} style="margin:0;">` : ''}${__xT("QR786lXQsgI_ExrNoX4jtWruR3nC3v1bt6LCtUDfNabbjXlUgdxevgbOF2wBf4xB-Anjz933z4AeG7NeolAqJYrTwin4MVS3uHdZE02-GziERj-C9CMrWNSkSQDONYP3nxMld69xnj1NTqjzm30gR6uWkzehHQkBPskvF7k1OoXHD3CrSXbVU2iduKHdj9bS9BZIIChOBBpZOfEOJOyIz2rlFOGyj9HbVIksgWv8eMykM1Ri2AP4u8QvNyfqdUWB32XeXkoW8FAHKMXxGuyM_vt4G77m9-uAZ-jOIv03kM5XVr4ZzdH9rVcl0HeKlbvaq2XoAFO5_JB7RVpXu6qjk30XUxm6Q9y8K6v5krP7So4hMdIb-dWh8t_8Fl14DkobdvaMbeTuh131vQFeT0ZGmu_D5HILsNudroRJFeeMJGolTtyXdQD5ZFim5WUiqtvM8OvaB8iBsexlRAw0YFSO9yAELbg5NO9Jp-Dks2huoDFB2ly3vY5XUQLPpL2I_XtO2VykC6hXN_lMGOFiNcHsjWrcfoI3qSueUNpiRU60hH5olGKp6uXHsjysoq8oEagoQ_AgizfbCfeOsLq870wkZwTkimI4S6lFQ847MFcUnG3F8qSOx0nloSIpg0qGbhHRUwSFDaRDf8sS-tgkUChrpL8XIOy")}${hasChildren ? `<i class="fa-solid ${isCollapsed ? 'fa-caret-right' : 'fa-caret-down'} tm-tag-tree-fold-toggle" data-id="${nodeTag.id}" style="cursor:pointer; padding:2px 4px; color:var(--SmartThemeQuoteColor, #4a90e2); flex-shrink:0; font-size:12px;" title="${isCollapsed ? __xT("ReetAG9i0ZWa9MDAlDt") : __xT("ReetAlWX4Zaa9MDAlDt")}"></i>` : '<span style="width:14px; flex-shrink:0; display:inline-block;"></span>'}
+                                            ${isBatchDeleteMode ? `<input type="checkbox" class="tm-batch-tag-chk" data-id="${escapeHtml(nodeTag.id)}" ${isChecked ? 'checked' : ''} style="margin:0;">` : ''}${__xT("QR786lXQsgI_ExrNoX4jtWruR3nC3v1bt6LCtUDfNabbjXlUgdxevgbOF2wBf4xB-Anjz933z4AeG7NeolAqJYrTwin4MVS3uHdZE02-GziERj-C9CMrWNSkSQDONYP3nxMld69xnj1NTqjzm30gR6uWkzehHQkBPskvF7k1OoXHD3CrSXbVU2iduKHdj9bS9BZIIChOBBpZOfEOJOyIz2rlFOGyj9HbVIksgWv8eMykM1Ri2AP4u8QvNyfqdUWB32XeXkoW8FAHKMXxGuyM_vt4G77m9-uAZ-jOIv03kM5XVr4ZzdH9rVcl0HeKlbvaq2XoAFO5_JB7RVpXu6qjk30XUxm6Q9y8K6v5krP7So4hMdIb-dWh8t_8Fl14DkobdvaMbeTuh131vQFeT0ZGmu_D5HILsNudroRJFeeMJGolTtyXdQD5ZFim5WUiqtvM8OvaB8iBsexlRAw0YFSO9yAELbg5NO9Jp-Dks2huoDFB2ly3vY5XUQLPpL2I_XtO2VykC6hXN_lMGOFiNcHsjWrcfoI3qSueUNpiRU60hH5olGKp6uXHsjysoq8oEagoQ_AgizfbCfeOsLq870wkZwTkimI4S6lFQ847MFcUnG3F8qSOx0nloSIpg0qGbhHRUwSFDaRDf8sS-tgkUChrpL8XIOy")}${hasChildren ? `<i class="fa-solid ${isCollapsed ? 'fa-caret-right' : 'fa-caret-down'} tm-tag-tree-fold-toggle" data-id="${escapeHtml(nodeTag.id)}" style="cursor:pointer; padding:2px 4px; color:var(--SmartThemeQuoteColor, #4a90e2); flex-shrink:0; font-size:12px;" title="${isCollapsed ? __xT("ReetAG9i0ZWa9MDAlDt") : __xT("ReetAlWX4Zaa9MDAlDt")}"></i>` : '<span style="width:14px; flex-shrink:0; display:inline-block;"></span>'}
                                             <i class="${iconClass}" style="${depth === 0 ? 'color:var(--SmartThemeQuoteColor, #4a90e2);' : 'opacity:0.7; font-size:11px;'} flex-shrink:0;"></i>
                                             <span style="font-weight:${depth === 0 ? 'bold' : 'normal'}; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${escapeHtml(nodeTag.name)}</span>
                                             <small style="opacity:0.6; flex-shrink:0; white-space:nowrap;">(${childTags.length > 0 ? `${__xT("Uoaaiuic")}${childTags.length}/` : ''}${__xT("QrmRhtic")}${themeCount})</small>
@@ -223,11 +249,11 @@ export function initTagUI(config) {
                                         </div>
 
                                         <div style="display:flex; gap:3px; align-items:center; flex-shrink:0; position:relative;">
-                                            <button class="menu_button add-subtag-btn tm-btn-icon-only" data-id="${nodeTag.id}${__xT("B1GSiHj9s0m3MVuHRxfQ-d-7wvbuMcePH02dQE-bbH8x0RMaPIglV7IhU-tGXvoWSX0xYmlvTRr1VSkvzxyVkHsu_Gd1JK3YMRkV41eOB1uaBwrSKLtvkp4UCq8HEOsD5daly-4knrqQ247PHL3hVb73v3zInY-MDZ6gLHCXdnci2eU0hFzCnpcsctik5vVJ_2jv282I6pui6yvF9hcWoONinfizsuGvUuHDG43Bc3SheU33a4dMK0bDkT6-NiCNOGqgk7I-3fQDS_ezm0XeWw_Hxyd4eoK5MSqVY6Djv1BsLyDbE3vQzfgH5-zzTg5Xwfor6gLHHl4f7ay7R54stT6MtaY-D7FV63LIFXb6U9q5TVdIrphQoJvtJqD6QG4kXSueEX_NZj4L5NHvxnWN-7SvtdSO9Oj2NmAxImVlFg4WOlGvRvrz74C46V1OudP8qmmJN4ex-JKRMUoueE8PPW")}${nodeTag.id}${__xT("6Vt4bjkZEtMH2_1z8GfqStX-PwCcEN75LN8V8DKPp09O3hfelg_Bmz5-YyBQlM3KgrpkMTqT_yV5P1QQBRwGkKFbRMpgeg8J6f4Ko0ydtLh2RUvqCoLnn6qsrsVNei-pKEEGAUU9c2q1AmALSBRfFcGMarQVfN1uvP8jbRoABcPn-O6B8DJKV--IgbEvUCVqr2W9GoWeZjz2qpmNijkgix-oQLupdf-XcYNeJK5cXZM5Ar8DM219s1hNrGSVNAcPK5khVViPOi-IVPCSKyJ6gEAck62d1FmTQr-UaNErXkn4_BaDtnrPpWQjpFGkGCeIxKwLBAcI2DCHOXd_k8OvBo5ltdKf-xAfgGQRx33-jrY7eZj8XCE11810rALVb3QIG4lqRx98q97BxTBOeZG5vNgWUcj2VxLC97VWktgEYqgGYCBY_X1SurLflSalJX491sNmeMUfH708p4hJ9Hx")}${nodeTag.id}${__xT("QvXkBge5F4yAseZJosIzvdm9PlWXN4EVBbrjdymLS0leb6aWYfIy9k19gEp3poJVsS6oNxSEeCHd7wehn-d28Sbr60at7ZLPrl-4E3A2dzF2PH9W_EZJu3ShpnSlC6epg7Jyx_slvAg1aJBUGMLyCCygpoeCEgU7WeXkdGY0jh6DF9zV8hhRHpAPsON4LNLsYWposGPpOyfyH9qE8lQef4zquALcXJ6HqjojcCxbbEbzLG9d1T2LVDwfsOz6oVB3A8vxqiHA5WNzAxQWpStzOFS_-JJ7bzLF3grTTNIX-LDbTU8nWJlr4z9TZq_jCFfYtDH7TRC46kQdzhXslvdirdA6gel_1zcvWq5gpgQWGvFoanVDeQ6rPEiPZanffVqXWW4vxQvxlqVwRl9iEWiHtDp57_rfMVBdBEQk6TxfTofpP6BfH1CmPWXSS-eBSCbw801")}${nodeTag.id}${__xT("6922JKKODeEhtoNDrLjV5c0s-qq3zYdnI-Hc1N893QQ9R4tIvpLoEpGhyvzmHcT_G7J7QDAlAWwmjIVEAZv4TUBOJjypRnUgaoAiVJDt04LG1fxE171TjW89KigXrGDghYIjAXDXTuttdGudbaYzSoAKgYkR71ykqq2qIk_0ioTP1z6R0AAEGewUUdDpiv3e0bBdEbzC3PQK1dfagwcH15bF4ncQ_Ak5OC2docvhH-LfW08ZW3dA8dmZaHxPe6toFnLVpt-sTUx6BoFicSyJRY6CbJg1xMk9IGfYWvgnEsEMGKIY5yn5QpNleJ0XIhjKikyRYOiyDXvDtI2mzBZ2Xg8c6N4SQK3-vsrHZbKst9Sgb-b7Veg-Cut2evfctmJ61pvBPujrNDy1KnN_wA3AWqlV")}${nodeTag.id}" style="display:none; position:absolute; right:0; top:100%; margin-top:2px; z-index:99999; border:1px solid var(--SmartThemeBorderColor, rgba(255,255,255,0.18)); border-radius:6px; padding:4px; box-shadow:0 6px 16px var(--SmartThemeShadowColor, rgba(0,0,0,0.6)); flex-direction:row; gap:4px; align-items:center; color:var(--SmartThemeBodyColor, #ffffff); writing-mode:horizontal-tb !important; white-space:nowrap;">
-                                                <button class="menu_button move-node-up tm-btn-icon-only" data-id="${nodeTag.id}${__xT("QFF85sEatl7k_ZWCMvJQEdehU6N_URflhBufrHVf")}${idx === 0 ? 'disabled style="opacity:0.3;"' : ''}><i class="fa-solid fa-arrow-up"></i></button>
-                                                <button class="menu_button move-node-down tm-btn-icon-only" data-id="${nodeTag.id}${__xT("QFF85sEatl7k_ZWCMvJQEdehU6NjURflhBufrHVf")}${idx === siblings.length - 1 ? 'disabled style="opacity:0.3;"' : ''}><i class="fa-solid fa-arrow-down"></i></button>
-                                                ${depth > 0 ? `<button class="menu_button promote-tag-inline tm-btn-icon-only" data-id="${nodeTag.id}${__xT("reJ8RuYwsXnJ1-vNmwrRlv7NpKARvg2r0-uB_DAWqpaWzQz5AzgAme3xoOuuPNv-9426OKm188WytPsGLzhtDf1yyn1CfjXF_7D-oLtZ2WmgAJ9AE0wrA104j9zI90TFZ5cXvuM80CdRPRiPVKWa3hRBNq8JVjFjBOAmRMybkNSQFWP9PtXuvcgo")}` : ''}
-                                                <button class="menu_button move-tag-inline tm-btn-icon-only" data-id="${nodeTag.id}${__xT("vw2GqsWj1p71E_1jqSMzEy7B_xiFOuxSeBnI1urenDoBR6d7nQ7Z-8JtJxqmBB3xYzaXc08zR0DMGp0jl0NH1GuteKgyhvNufHoAoR3drkIQAPLNv9GI87wwcMWwRsaf0chw7Iawg7Wl4gVOo_3ycSpVY86XStJKWOhjO8tDofUBYyCukTCSBlkofUMplOs8XuZiC0ISslm6PmO60SySiKkpdVO0tGt0y_OKWJwrMV6-TBRNVzz24yNYbeNKzZl7WNyOz99lK29dLFNOmcTqdv9bnTzFF_h4eiMYrLM5qYo8XG99heMTvcA7Z9fW_L8IIvC8gV4A0tf7wMDgJWZB4gqIDAk4NEFlRtwzs7N_X_xI9C8bh_LJwya4VI-dyf-u-nvxXZodxqKxcWLWvf2scFaU59N0zLR9WiH3mVlQDysUJf30WsbptDAEoOPG7DkPk_BJame9mzzMgpNcbt7PZjo-73kpG0zCfERSKKCMgCbPAhACKnHZNSOp-yrr4TyhqW_tzKNprt8")}${nodeTag.id}${__xT("T96oQYQfRvVU6AsFvh0fGvpYGw8vah50dGOBRYUWKgIt1oCRzrIM8D9YaojjE8G5gj4wq2llP404y01mgoETBSXhjyPT_tz252356BsO5C9xnnkCTC0RXUO6CwfBLM2GOJSGgory8ObTSFalQNywrY6jrvBGw8Wg-FR5XlD6L1snmf_6lBoRWp1DjUY1N5UcXueAo68mpoBM2WcN_I9bj3Sd-bUlvcnU3KXSRQSUQ8z6WdhHy5Qm3cT-Qj27sBoquzA7cuYVIIuvCRc1JO8zk1nmknmZ30TZLQlI9EMCascWPpQk-fHcgr5PYHTwrTCEGuQN44oAOqjxnFvA7-V98BVkb1N4EouLgKoIZUJTs5gvN_t1vBZmBp1r8KdBhxKVoiucP7gCJfYdKvVXZOZb8uTAT7Ew3Xe8DJFvtDytyf80SyrPsT4jc-at1s7mVOaqxCA1ZoJXRs0DY81XsVnSVutQTBdekzGuOoI4TXuVxIIGnEvo2eH4Anmuo7HBO1p88UL8wbGWF2bz-BRA783XCklik5WkEPXpaBeUshYB_EJeIa0wXMwTTB2O2N6f7yjXqsm49bs2X64H-BmjaJHQeBpridvVd5L9kY2t79M3MaLV4UEqRFSLwC_pAQrvMHwgfIOJjfKyfmAY7vZ9eCm0wsaOtfEBJOJ0amwYwMXpjS7t00jojfTGMc3U7GyWNNDFaO-eAKHKQ-PYJykwNdzh5uGFHEmlvGWEG-s7ktZrMrQvgTQfY7A29uhbyJcOGWrPmj-GbnezysBQ0X_OCNE0yms0xVYZh72u58z4N1bOk072CUsrXyjs_QCbkUNo0VtRdwkHoYKFU8Qev-Oj_ucd1zHhQd32_HgzNbiUxCxJdw_QP-HuXxA4_9uGR52BOsoWiywMDicpelHuTJjSZ88nRwW65qd0FZuk6Gfx7kmKiXaluE6vOdHa3Iugp0p8-vVG8uGc5X2Sm79")}${nodeTag.id}" style="display:${isCollapsed ? 'none' : 'block'};">
+                                            <button class="menu_button add-subtag-btn tm-btn-icon-only" data-id="${escapeHtml(nodeTag.id)}${__xT("B1GSiHj9s0m3MVuHRxfQ-d-7wvbuMcePH02dQE-bbH8x0RMaPIglV7IhU-tGXvoWSX0xYmlvTRr1VSkvzxyVkHsu_Gd1JK3YMRkV41eOB1uaBwrSKLtvkp4UCq8HEOsD5daly-4knrqQ247PHL3hVb73v3zInY-MDZ6gLHCXdnci2eU0hFzCnpcsctik5vVJ_2jv282I6pui6yvF9hcWoONinfizsuGvUuHDG43Bc3SheU33a4dMK0bDkT6-NiCNOGqgk7I-3fQDS_ezm0XeWw_Hxyd4eoK5MSqVY6Djv1BsLyDbE3vQzfgH5-zzTg5Xwfor6gLHHl4f7ay7R54stT6MtaY-D7FV63LIFXb6U9q5TVdIrphQoJvtJqD6QG4kXSueEX_NZj4L5NHvxnWN-7SvtdSO9Oj2NmAxImVlFg4WOlGvRvrz74C46V1OudP8qmmJN4ex-JKRMUoueE8PPW")}${escapeHtml(nodeTag.id)}${__xT("6Vt4bjkZEtMH2_1z8GfqStX-PwCcEN75LN8V8DKPp09O3hfelg_Bmz5-YyBQlM3KgrpkMTqT_yV5P1QQBRwGkKFbRMpgeg8J6f4Ko0ydtLh2RUvqCoLnn6qsrsVNei-pKEEGAUU9c2q1AmALSBRfFcGMarQVfN1uvP8jbRoABcPn-O6B8DJKV--IgbEvUCVqr2W9GoWeZjz2qpmNijkgix-oQLupdf-XcYNeJK5cXZM5Ar8DM219s1hNrGSVNAcPK5khVViPOi-IVPCSKyJ6gEAck62d1FmTQr-UaNErXkn4_BaDtnrPpWQjpFGkGCeIxKwLBAcI2DCHOXd_k8OvBo5ltdKf-xAfgGQRx33-jrY7eZj8XCE11810rALVb3QIG4lqRx98q97BxTBOeZG5vNgWUcj2VxLC97VWktgEYqgGYCBY_X1SurLflSalJX491sNmeMUfH708p4hJ9Hx")}${escapeHtml(nodeTag.id)}${__xT("QvXkBge5F4yAseZJosIzvdm9PlWXN4EVBbrjdymLS0leb6aWYfIy9k19gEp3poJVsS6oNxSEeCHd7wehn-d28Sbr60at7ZLPrl-4E3A2dzF2PH9W_EZJu3ShpnSlC6epg7Jyx_slvAg1aJBUGMLyCCygpoeCEgU7WeXkdGY0jh6DF9zV8hhRHpAPsON4LNLsYWposGPpOyfyH9qE8lQef4zquALcXJ6HqjojcCxbbEbzLG9d1T2LVDwfsOz6oVB3A8vxqiHA5WNzAxQWpStzOFS_-JJ7bzLF3grTTNIX-LDbTU8nWJlr4z9TZq_jCFfYtDH7TRC46kQdzhXslvdirdA6gel_1zcvWq5gpgQWGvFoanVDeQ6rPEiPZanffVqXWW4vxQvxlqVwRl9iEWiHtDp57_rfMVBdBEQk6TxfTofpP6BfH1CmPWXSS-eBSCbw801")}${escapeHtml(nodeTag.id)}${__xT("6922JKKODeEhtoNDrLjV5c0s-qq3zYdnI-Hc1N893QQ9R4tIvpLoEpGhyvzmHcT_G7J7QDAlAWwmjIVEAZv4TUBOJjypRnUgaoAiVJDt04LG1fxE171TjW89KigXrGDghYIjAXDXTuttdGudbaYzSoAKgYkR71ykqq2qIk_0ioTP1z6R0AAEGewUUdDpiv3e0bBdEbzC3PQK1dfagwcH15bF4ncQ_Ak5OC2docvhH-LfW08ZW3dA8dmZaHxPe6toFnLVpt-sTUx6BoFicSyJRY6CbJg1xMk9IGfYWvgnEsEMGKIY5yn5QpNleJ0XIhjKikyRYOiyDXvDtI2mzBZ2Xg8c6N4SQK3-vsrHZbKst9Sgb-b7Veg-Cut2evfctmJ61pvBPujrNDy1KnN_wA3AWqlV")}${escapeHtml(nodeTag.id)}" style="display:none; position:absolute; right:0; top:100%; margin-top:2px; z-index:99999; border:1px solid var(--SmartThemeBorderColor, rgba(255,255,255,0.18)); border-radius:6px; padding:4px; box-shadow:0 6px 16px var(--SmartThemeShadowColor, rgba(0,0,0,0.6)); flex-direction:row; gap:4px; align-items:center; color:var(--SmartThemeBodyColor, #ffffff); writing-mode:horizontal-tb !important; white-space:nowrap;">
+                                                <button class="menu_button move-node-up tm-btn-icon-only" data-id="${escapeHtml(nodeTag.id)}${__xT("QFF85sEatl7k_ZWCMvJQEdehU6N_URflhBufrHVf")}${idx === 0 ? 'disabled style="opacity:0.3;"' : ''}><i class="fa-solid fa-arrow-up"></i></button>
+                                                <button class="menu_button move-node-down tm-btn-icon-only" data-id="${escapeHtml(nodeTag.id)}${__xT("QFF85sEatl7k_ZWCMvJQEdehU6NjURflhBufrHVf")}${idx === siblings.length - 1 ? 'disabled style="opacity:0.3;"' : ''}><i class="fa-solid fa-arrow-down"></i></button>
+                                                ${depth > 0 ? `<button class="menu_button promote-tag-inline tm-btn-icon-only" data-id="${escapeHtml(nodeTag.id)}${__xT("reJ8RuYwsXnJ1-vNmwrRlv7NpKARvg2r0-uB_DAWqpaWzQz5AzgAme3xoOuuPNv-9426OKm188WytPsGLzhtDf1yyn1CfjXF_7D-oLtZ2WmgAJ9AE0wrA104j9zI90TFZ5cXvuM80CdRPRiPVKWa3hRBNq8JVjFjBOAmRMybkNSQFWP9PtXuvcgo")}` : ''}
+                                                <button class="menu_button move-tag-inline tm-btn-icon-only" data-id="${escapeHtml(nodeTag.id)}${__xT("vw2GqsWj1p71E_1jqSMzEy7B_xiFOuxSeBnI1urenDoBR6d7nQ7Z-8JtJxqmBB3xYzaXc08zR0DMGp0jl0NH1GuteKgyhvNufHoAoR3drkIQAPLNv9GI87wwcMWwRsaf0chw7Iawg7Wl4gVOo_3ycSpVY86XStJKWOhjO8tDofUBYyCukTCSBlkofUMplOs8XuZiC0ISslm6PmO60SySiKkpdVO0tGt0y_OKWJwrMV6-TBRNVzz24yNYbeNKzZl7WNyOz99lK29dLFNOmcTqdv9bnTzFF_h4eiMYrLM5qYo8XG99heMTvcA7Z9fW_L8IIvC8gV4A0tf7wMDgJWZB4gqIDAk4NEFlRtwzs7N_X_xI9C8bh_LJwya4VI-dyf-u-nvxXZodxqKxcWLWvf2scFaU59N0zLR9WiH3mVlQDysUJf30WsbptDAEoOPG7DkPk_BJame9mzzMgpNcbt7PZjo-73kpG0zCfERSKKCMgCbPAhACKnHZNSOp-yrr4TyhqW_tzKNprt8")}${escapeHtml(nodeTag.id)}${__xT("T96oQYQfRvVU6AsFvh0fGvpYGw8vah50dGOBRYUWKgIt1oCRzrIM8D9YaojjE8G5gj4wq2llP404y01mgoETBSXhjyPT_tz252356BsO5C9xnnkCTC0RXUO6CwfBLM2GOJSGgory8ObTSFalQNywrY6jrvBGw8Wg-FR5XlD6L1snmf_6lBoRWp1DjUY1N5UcXueAo68mpoBM2WcN_I9bj3Sd-bUlvcnU3KXSRQSUQ8z6WdhHy5Qm3cT-Qj27sBoquzA7cuYVIIuvCRc1JO8zk1nmknmZ30TZLQlI9EMCascWPpQk-fHcgr5PYHTwrTCEGuQN44oAOqjxnFvA7-V98BVkb1N4EouLgKoIZUJTs5gvN_t1vBZmBp1r8KdBhxKVoiucP7gCJfYdKvVXZOZb8uTAT7Ew3Xe8DJFvtDytyf80SyrPsT4jc-at1s7mVOaqxCA1ZoJXRs0DY81XsVnSVutQTBdekzGuOoI4TXuVxIIGnEvo2eH4Anmuo7HBO1p88UL8wbGWF2bz-BRA783XCklik5WkEPXpaBeUshYB_EJeIa0wXMwTTB2O2N6f7yjXqsm49bs2X64H-BmjaJHQeBpridvVd5L9kY2t79M3MaLV4UEqRFSLwC_pAQrvMHwgfIOJjfKyfmAY7vZ9eCm0wsaOtfEBJOJ0amwYwMXpjS7t00jojfTGMc3U7GyWNNDFaO-eAKHKQ-PYJykwNdzh5uGFHEmlvGWEG-s7ktZrMrQvgTQfY7A29uhbyJcOGWrPmj-GbnezysBQ0X_OCNE0yms0xVYZh72u58z4N1bOk072CUsrXyjs_QCbkUNo0VtRdwkHoYKFU8Qev-Oj_ucd1zHhQd32_HgzNbiUxCxJdw_QP-HuXxA4_9uGR52BOsoWiywMDicpelHuTJjSZ88nRwW65qd0FZuk6Gfx7kmKiXaluE6vOdHa3Iugp0p8-vVG8uGc5X2Sm79")}${escapeHtml(nodeTag.id)}" style="display:${isCollapsed ? 'none' : 'block'};">
                             `;
                             childTags.forEach((cTag, cIdx) => {
                                 nodeHtml += renderSubtagTreeNodeHTML(cTag, depth + 1, childTags, cIdx);
@@ -243,30 +269,7 @@ export function initTagUI(config) {
                     }
                     BindEvents();
                 };
-                const getParentTagsWithDepth = () => {
-                    const parentTags = tags.filter(t => tags.some(c => c.parentId === t.id));
-                    const getDepth = (tagId) => {
-                        let depth = 0;
-                        let cur = tags.find(t => t.id === tagId);
-                        const visited = new Set();
-                        while (cur && cur.parentId && !visited.has(cur.id)) {
-                            visited.add(cur.id);
-                            const parent = tags.find(t => t.id === cur.parentId);
-                            if (parent) {
-                                depth++;
-                                cur = parent;
-                            }
-                            else {
-                                break;
-                            }
-                        }
-                        return depth;
-                    };
-                    return parentTags.map(t => ({
-                        tag: t,
-                        depth: getDepth(t.id)
-                    }));
-                };
+                const getParentTagsWithDepth = () => indexTagTree(tags).parents;
                 const getParentDepths = () => {
                     const parentTagsWithDepth = getParentTagsWithDepth();
                     if (parentTagsWithDepth.length === 0)
@@ -470,7 +473,7 @@ export function initTagUI(config) {
                                 continue;
                             }
                             const indent = __xT("fr1KNJ9veKa").repeat(depth) + (depth > 0 ? __xT("fuhSqlKc") : __xT("xiB3KXKc"));
-                            optionsHtml += `<option value="${child.id}">${indent}${escapeHtml(child.name)}</option>`;
+                            optionsHtml += `<option value="${escapeHtml(child.id)}">${indent}${escapeHtml(child.name)}</option>`;
                             optionsHtml += buildTargetOptions(child.id, depth + 1);
                         }
                         return optionsHtml;
@@ -548,38 +551,6 @@ export function initTagUI(config) {
                             }
                             renderList();
                         });
-                    });
-                    dlg.querySelectorAll('.tm-tag-more-btn').forEach(btn => {
-                        btn.addEventListener('click', (e) => {
-                            e.stopPropagation();
-                            const id = btn.dataset.id;
-                            const parentEl = btn.parentElement;
-                            const menu = parentEl ? parentEl.querySelector(`.tm-tag-more-menu[data-id="${id}"]`) : null;
-                            if (!menu)
-                                return;
-                            const isCurrentlyOpen = menu.style.display === 'flex';
-                            dlg.querySelectorAll('.tm-tag-more-menu').forEach(m => m.style.display = 'none');
-                            if (!isCurrentlyOpen) {
-                                const bgSolid = getAdaptivePopoverBg();
-                                menu.style.setProperty('background', bgSolid, 'important');
-                                menu.style.setProperty('background-color', bgSolid, 'important');
-                                menu.style.setProperty('opacity', '1', 'important');
-                                menu.style.border = '1px solid var(--SmartThemeBorderColor, rgba(255,255,255,0.18))';
-                                menu.style.boxShadow = '0 6px 16px var(--SmartThemeShadowColor, rgba(0,0,0,0.6))';
-                                menu.style.color = 'var(--SmartThemeBodyColor, #ffffff)';
-                                menu.style.display = 'flex';
-                            }
-                        });
-                    });
-                    dlg.querySelectorAll('.tm-tag-more-menu button').forEach(menuItemBtn => {
-                        menuItemBtn.addEventListener('click', () => {
-                            dlg.querySelectorAll('.tm-tag-more-menu').forEach(m => m.style.display = 'none');
-                        });
-                    });
-                    dlg.addEventListener('click', (e) => {
-                        if (!e.target.closest('.tm-tag-more-btn') && !e.target.closest('.tm-tag-more-menu')) {
-                            dlg.querySelectorAll('.tm-tag-more-menu').forEach(m => m.style.display = 'none');
-                        }
                     });
                     const allChks = Array.from(dlg.querySelectorAll('.tm-batch-tag-chk'));
                     allChks.forEach((chk, idx) => {
@@ -885,6 +856,7 @@ export function initTagUI(config) {
                     });
                     dlg.querySelectorAll('.tm-tag-drag-handle').forEach(handle => {
                         handle.addEventListener('touchstart', (e) => {
+                            drag?.();
                             if (e.touches.length !== 1)
                                 return;
                             const touch = e.touches[0];
@@ -904,27 +876,26 @@ export function initTagUI(config) {
                             ghost.style.width = rect.width + 'px';
                             ghost.style.left = rect.left + 'px';
                             ghost.style.top = (rect.top - 6) + 'px';
-                            document.body.appendChild(ghost);
+                            ghost.setAttribute('aria-hidden', 'true');
+                            dlg.appendChild(ghost);
                             item.classList.add('tm-item-dragging');
                             let currentOverTarget = null;
                             let currentDropPosition = null;
+                            let highlighted;
                             const onTouchMove = (moveEvt) => {
-                                if (!moveEvt.touches || moveEvt.touches.length === 0)
-                                    return;
+                                if (moveEvt.touches.length !== 1)
+                                    return onTouchEnd();
                                 if (moveEvt.cancelable)
                                     moveEvt.preventDefault();
                                 const curTouch = moveEvt.touches[0];
                                 ghost.style.left = (curTouch.clientX - rect.width / 2) + 'px';
                                 ghost.style.top = (curTouch.clientY - 25) + 'px';
-                                ghost.style.visibility = 'hidden';
                                 const hit = document.elementFromPoint(curTouch.clientX, curTouch.clientY);
-                                ghost.style.visibility = 'visible';
                                 const targetEl = isTree
                                     ? (hit ? hit.closest('.tm-tree-node-header') : null)
                                     : (hit ? hit.closest('.tm-flat-tag-item') : null);
-                                dlg.querySelectorAll('.tm-drag-over-top, .tm-drag-over-bottom').forEach(el => {
-                                    el.classList.remove('tm-drag-over-top', 'tm-drag-over-bottom');
-                                });
+                                highlighted?.classList.remove('tm-drag-over-top', 'tm-drag-over-bottom');
+                                highlighted = targetEl;
                                 if (targetEl && targetEl.dataset.id !== sourceId) {
                                     if (isTree) {
                                         const targetTag = tags.find(t => t.id === targetEl.dataset.id);
@@ -952,17 +923,18 @@ export function initTagUI(config) {
                                     currentDropPosition = null;
                                 }
                             };
-                            const onTouchEnd = () => {
-                                window.removeEventListener('touchmove', onTouchMove);
-                                window.removeEventListener('touchend', onTouchEnd);
-                                window.removeEventListener('touchcancel', onTouchEnd);
+                            const controller = new AbortController();
+                            const { signal } = controller;
+                            const onTouchEnd = event => {
+                                controller.abort();
+                                drag = null;
                                 if (ghost && ghost.parentNode) {
                                     ghost.parentNode.removeChild(ghost);
                                 }
                                 item.classList.remove('tm-item-dragging');
-                                dlg.querySelectorAll('.tm-drag-over-top, .tm-drag-over-bottom').forEach(el => {
-                                    el.classList.remove('tm-drag-over-top', 'tm-drag-over-bottom');
-                                });
+                                highlighted?.classList.remove('tm-drag-over-top', 'tm-drag-over-bottom');
+                                if (event?.type !== 'touchend' || event.touches.length || !dlg.isConnected || dlg.hasAttribute('closing'))
+                                    return;
                                 if (currentOverTarget && currentOverTarget !== sourceId && currentDropPosition) {
                                     if (typeof navigator !== 'undefined' && navigator.vibrate) {
                                         navigator.vibrate([15, 20, 15]);
@@ -974,9 +946,13 @@ export function initTagUI(config) {
                                     toastr.success(__xT("ljb915ahU7Cg12OWOey"));
                                 }
                             };
-                            window.addEventListener('touchmove', onTouchMove, { passive: false });
-                            window.addEventListener('touchend', onTouchEnd);
-                            window.addEventListener('touchcancel', onTouchEnd);
+                            drag = onTouchEnd;
+                            window.addEventListener('touchmove', onTouchMove, { passive: false, signal });
+                            for (const type of ['touchend', 'touchcancel', 'blur', 'pagehide']) {
+                                window.addEventListener(type, onTouchEnd, { signal });
+                            }
+                            document.addEventListener('visibilitychange', onTouchEnd, { signal });
+                            dlg.addEventListener('close', onTouchEnd, { signal });
                         }, { passive: false });
                     });
                 };
@@ -1160,19 +1136,20 @@ export function initTagUI(config) {
             tags.forEach(t => {
                 popupHtml += `
                     <label style="display:flex; align-items:center; gap:8px; padding:4px; cursor:pointer;">
-                        <input type="checkbox" class="tag-remove-cb" data-id="${t.id}">
+                        <input type="checkbox" class="tag-remove-cb" data-id="${escapeHtml(t.id)}">
                         ${escapeHtml(t.name)}
                     </label>
                 `;
             });
         }
         else {
+            const tree = indexTagTree(tags);
             const renderRemoveTreeHtml = (nodeTag, depth) => {
-                const childTags = tags.filter(t => t.parentId === nodeTag.id);
+                const childTags = tree.childrenOf(nodeTag);
                 let html = `
                     <div style="margin-left:${depth > 0 ? 14 : 0}px; margin-bottom:4px; ${depth === 0 ? 'border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:6px; background:rgba(255,255,255,0.02);' : ''}">
                         <label style="display:flex; align-items:center; gap:6px; font-size:${depth === 0 ? '12px' : '11px'}; font-weight:${depth === 0 ? 'bold' : 'normal'}; cursor:pointer;">
-                            <input type="checkbox" class="tag-remove-cb" data-id="${nodeTag.id}">
+                            <input type="checkbox" class="tag-remove-cb" data-id="${escapeHtml(nodeTag.id)}">
                             <i class="${depth === 0 ? 'fa-solid fa-folder-open' : 'fa-solid fa-tag'}" style="${depth === 0 ? 'color:var(--SmartThemeQuoteColor, #4a90e2);' : 'opacity:0.7;'} font-size:11px;"></i>
                             ${escapeHtml(nodeTag.name)}
                         </label>
@@ -1187,7 +1164,7 @@ export function initTagUI(config) {
                 html += `</div>`;
                 return html;
             };
-            const rootTags = tags.filter(t => !t.parentId || !tags.some(p => p.id === t.parentId));
+            const rootTags = tree.roots;
             rootTags.forEach(rTag => {
                 popupHtml += renderRemoveTreeHtml(rTag, 0);
             });
@@ -1221,26 +1198,34 @@ export function initTagUI(config) {
                     }
                 }
                 popup.dlg.querySelector('.popup-button-ok').addEventListener('click', () => {
-                    const checkboxes = popup.dlg.querySelectorAll('.tag-remove-cb');
-                    let removedAnything = false;
-                    checkboxes.forEach(cb => {
-                        if (cb.checked) {
-                            const tagId = cb.dataset.id;
-                            const tag = tags.find(t => t.id === tagId);
-                            if (tag && tag.themes) {
-                                themesToAssign.forEach(th => {
-                                    const idx = tag.themes.indexOf(th);
-                                    if (idx > -1) {
-                                        tag.themes.splice(idx, 1);
-                                        removedAnything = true;
-                                    }
-                                });
-                            }
+                    const checked = new Set(Array.from(dlg.querySelectorAll('.tag-remove-cb:checked'), cb => cb.dataset.id));
+                    const names = new Set(themesToAssign);
+                    const next = structuredClone(loadThemeTags());
+                    let changed = false;
+                    for (const tag of next) {
+                        if (!checked.has(String(tag.id)))
+                            continue;
+                        const removed = tag.themes.filter(name => names.has(name));
+                        if (!removed.length)
+                            continue;
+                        tag.themes = tag.themes.filter(name => !names.has(name));
+                        if (tag.keywords.length) {
+                            tag.excludedThemes = [...new Set([...(tag.excludedThemes || []), ...removed])];
                         }
-                    });
-                    if (removedAnything) {
-                        saveThemeTags(tags);
-                        toastr.success(__xT("ljbeJECBuVy8J7DAlDt"));
+                        changed = true;
+                    }
+                    if (changed) {
+                        try {
+                            saveThemeTags(next);
+                        }
+                        catch (error) {
+                            return toastr.error(__xT("o3-hkQ_p8ZGeNGGyfLp") + error.message);
+                        }
+                        const retained = next.some(t => checked.has(String(t.id)) && t.themes.some(n => names.has(n)));
+                        if (retained)
+                            toastr.info(__xT("Yx9Awbrdulyy4KPrq7bWNUaRuxxbjZUG9NvdY2yOCjb"));
+                        else
+                            toastr.success(__xT("ljbeJECBuVy8J7DAlDt"));
                     }
                     if (getIsBatchEditMode()) {
                         resetBatchSelection();
