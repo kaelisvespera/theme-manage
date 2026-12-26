@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=2.8.16";
-import { checkName, checkTarget, indexCatalog } from "./theme-safety.js?v=2.8.16";
+import { T as __xT } from "./textTable.js?v=2.9.0";
+import { checkName, checkTarget, indexCatalog } from "./theme-safety.js?v=2.9.0";
 export const DEFAULT_THEME_PROPS = {
     main_text_color: 'rgba(255, 255, 255, 1)',
     italics_text_color: 'rgba(255, 255, 255, 1)',

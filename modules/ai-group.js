@@ -1,4 +1,4 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.8.16";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.0";
 export function initAiGroup(config = {}) {
     const { loadThemeTags = () => [], saveThemeTags = () => { }, getAllParsedThemes = () => [], getSelectedForBatch = () => new Set(), getFilteredThemes = () => [], findThemeObject = () => null, getCachedThemes = async () => [], callGenericPopup, closePopup = () => { }, toastr, escapeHtml = (s) => (s || ''), showLoader = () => { }, hideLoader = () => { }, getAdaptivePopoverBg = () => __xT("IWmndfD2gpBbHjpvRsp"), limitConcurrency = async (c, items, fn) => Promise.allSettled(items.map(fn)), softRefreshUI = () => { } } = config;
     function escapeAttr(str) {

@@ -1,4 +1,4 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.8.16";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.0";
 export const AUTO_GROUP_STOPWORDS = new Set([
     'json', 'theme', 'themes', 'preset', 'presets', 'copy', 'new', 'fixed', 'final',
     '360px', '1080p', '720p', 'v1', 'v2', 'v3', 'v4', 'v5', 'v1.0', 'v2.0', 'v3.0',
@@ -276,6 +276,7 @@ export function initAutoGroup(config = {}) {
             if (!tag.themes)
                 tag.themes = [];
             const existingThemesSet = new Set(tag.themes);
+            const exclusions = new Set(tag.excludedThemes);
             const isGlobalSearch = tag.globalKeywords === true;
             let scopedThemesToCheck = themesToCheck;
             if (!isGlobalSearch) {
@@ -302,7 +303,7 @@ export function initAutoGroup(config = {}) {
                 continue;
             for (let i = 0; i < scopedThemesToCheck.length; i++) {
                 const themeName = scopedThemesToCheck[i];
-                if (existingThemesSet.has(themeName))
+                if (existingThemesSet.has(themeName) || exclusions.has(themeName))
                     continue;
                 const nameLC = themeName.toLowerCase();
                 for (let j = 0; j < kwLCs.length; j++) {

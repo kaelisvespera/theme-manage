@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=2.8.16";
-import { validTags } from "./settings-data.js?v=2.8.16";
+import { T as __xT } from "./textTable.js?v=2.9.0";
+import { validTags } from "./settings-data.js?v=2.9.0";
 export const THEME_TAGS_KEY = 'themeManager_themeTags';
 export function createTagManager(config = {}) {
     const { getValidInstalledThemeNames = () => new Set(), getAllParsedThemes = () => [], } = config;
@@ -16,6 +16,7 @@ export function createTagManager(config = {}) {
             if (!Array.isArray(t.keywords))
                 t.keywords = [];
         });
+        const membership = new Map(tags.map(t => [t, new Set(t.themes)]));
         tags.forEach(t => {
             let currentParentId = t.parentId;
             const visited = new Set();
@@ -26,7 +27,8 @@ export function createTagManager(config = {}) {
                     if (!Array.isArray(parent.themes))
                         parent.themes = [];
                     t.themes.forEach(themeName => {
-                        if (!parent.themes.includes(themeName)) {
+                        if (!membership.get(parent).has(themeName)) {
+                            membership.get(parent).add(themeName);
                             parent.themes.push(themeName);
                         }
                     });
@@ -69,6 +71,7 @@ export function createTagManager(config = {}) {
                 if (kwLCs.length === 0)
                     return;
                 const existingThemesSet = new Set(tag.themes);
+                const exclusions = new Set(tag.excludedThemes);
                 let candidateThemes = allThemes;
                 const isGlobal = tag.globalKeywords === true;
                 if (!isGlobal) {
@@ -93,7 +96,7 @@ export function createTagManager(config = {}) {
                 }
                 for (let i = 0; i < candidateThemes.length; i++) {
                     const themeName = candidateThemes[i];
-                    if (existingThemesSet.has(themeName))
+                    if (existingThemesSet.has(themeName) || exclusions.has(themeName))
                         continue;
                     const nameLC = themeName.toLowerCase();
                     for (let j = 0; j < kwLCs.length; j++) {
@@ -168,6 +171,12 @@ export function createTagManager(config = {}) {
         if (unreadableTags)
             throw new Error(__xT("YIQCSOMqiAoxLLYgcQAHk0K_8cGXZoWZI4x"));
         sanitizeTagsWithValidThemes(tags);
+        for (const tag of tags) {
+            if (!tag.excludedThemes?.length)
+                continue;
+            const members = new Set(tag.themes);
+            tag.excludedThemes = tag.excludedThemes.filter(n => !members.has(n));
+        }
         localStorage.setItem(THEME_TAGS_KEY, JSON.stringify(tags));
         _tagsCache = tags;
         invalidateThemeTagIndex();

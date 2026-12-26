@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=2.8.16";
+import { T as __xT } from "./textTable.js?v=2.9.0";
 export function initBackgroundEnhancements({ getRequestHeaders, showLoader, hideLoader, limitConcurrency, getBgModule, showRefreshNotification }) {
     const bgDrawer = document.getElementById('Backgrounds');
     if (!bgDrawer)
@@ -8,7 +8,8 @@ export function initBackgroundEnhancements({ getRequestHeaders, showLoader, hide
         return;
     let isBatchMode = false;
     const selectedBgs = new Set();
-    const batchToggleBtn = document.createElement('div');
+    const batchToggleBtn = document.createElement('button');
+    batchToggleBtn.type = 'button';
     batchToggleBtn.id = 'tm-bg-batch-toggle-btn';
     batchToggleBtn.className = 'menu_button menu_button_icon';
     batchToggleBtn.title = __xT("5vkwf4IIUjlkYjr55BGF0uzIyMOB95z7B70D5QrXYV2niyQRCGWDgx6uxEgY4g_uHVm");
@@ -25,9 +26,18 @@ export function initBackgroundEnhancements({ getRequestHeaders, showLoader, hide
     const selectAllBtn = actionsBar.querySelector('#tm-bg-select-all-btn');
     const deleteBtn = actionsBar.querySelector('#tm-bg-batch-delete-btn');
     const countSpan = actionsBar.querySelector('.tm-bg-count');
+    const native = bgDrawer.querySelector('#bg_selection_mode_button');
+    const supportsNative = !!(native && bgDrawer.querySelector('#bg_group_add_to_folder_button'));
+    const nativeActive = () => supportsNative && native.classList.contains('active');
+    const nativeFiles = () => new Set(Array.from(bgMenuContent.querySelectorAll('.bg_example.folder-group-selected[bgfile]:not([custom="true"])')).filter(el => el.getClientRects().length).map(el => el.getAttribute('bgfile')).filter(Boolean));
     function updateCount() {
-        countSpan.textContent = selectedBgs.size > 0 ? `${__xT("-A4gxXKc")}${selectedBgs.size}${__xT("vAVyaa")}` : '';
-        deleteBtn.disabled = selectedBgs.size === 0;
+        if (nativeActive()) {
+            countSpan.textContent = __xT("2E-e42cGBFRy0CQy3XZTxqNvyQtxqiadHcTQIXETyADxTcJ1zjy");
+            deleteBtn.disabled = deleting;
+            return;
+        }
+        countSpan.textContent = selectedBgs.size > 0 ? __xT("-A4gxXKc") + selectedBgs.size + __xT("vAVyaa") : '';
+        deleteBtn.disabled = deleting || selectedBgs.size === 0;
     }
     function injectCheckboxes(container) {
         if (!container)
@@ -71,7 +81,12 @@ export function initBackgroundEnhancements({ getRequestHeaders, showLoader, hide
         }
     });
     batchToggleBtn.addEventListener('click', () => {
-        isBatchMode = !isBatchMode;
+        if (nativeActive() || deleting)
+            return;
+        setMode(!isBatchMode);
+    });
+    function setMode(value) {
+        isBatchMode = value;
         if (isBatchMode && bgMenuContent) {
             injectCheckboxes(bgMenuContent);
             bgMutObs.observe(bgMenuContent, { childList: true, subtree: true });
@@ -90,7 +105,7 @@ export function initBackgroundEnhancements({ getRequestHeaders, showLoader, hide
             bgDrawer.querySelectorAll('.tm-bg-batch-checkbox').forEach(cb => cb.checked = false);
             updateCount();
         }
-    });
+    }
     selectAllBtn.addEventListener('click', () => {
         const activeTab = document.querySelector('#bg_tabs .ui-tabs-panel[aria-hidden="false"]') ||
             document.querySelector('#bg_tabs .ui-tabs-panel:not([hidden])') ||
@@ -121,13 +136,31 @@ export function initBackgroundEnhancements({ getRequestHeaders, showLoader, hide
         updateCount();
     });
     let deleting = false;
+    if (supportsNative && bgMenuContent) {
+        const syncNative = () => {
+            const active = nativeActive();
+            if (isBatchMode && !active)
+                return;
+            if (isBatchMode)
+                setMode(false);
+            batchToggleBtn.hidden = active;
+            selectAllBtn.hidden = active;
+            actionsBar.style.display = active ? 'flex' : 'none';
+            updateCount();
+        };
+        new MutationObserver(syncNative).observe(native, { attributes: true, attributeFilter: ['class'] });
+        syncNative();
+    }
     deleteBtn.addEventListener('click', async () => {
-        if (deleting || !selectedBgs.size || !bgMenuContent)
+        if (deleting || !bgMenuContent)
             return;
-        const files = [...selectedBgs];
+        const files = [...(nativeActive() ? nativeFiles() : selectedBgs)];
+        if (!files.length)
+            return toastr.info(__xT("f8iddpms9rH3dElFATPKrgyq-GQ5LTI-LJcbBa"));
         if (!confirm(__xT("-RXVTClhIsKazzMRcGsSgW") + files.length + __xT("DCtQdh7NrCf4_OeEc8rGy_NVwTMGjW54f4q1XPvRCjb")))
             return;
         deleting = true;
+        updateCount();
         showLoader();
         try {
             const headers = new Headers(getRequestHeaders?.() || {});

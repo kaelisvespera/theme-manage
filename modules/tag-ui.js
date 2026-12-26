@@ -1,5 +1,6 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.8.16";
-import { reorderTags as defaultReorderTags } from "./tag-manager.js?v=2.8.16";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.0";
+import { organize } from "./theme-tools.js?v=2.9.0";
+import { reorderTags as defaultReorderTags } from "./tag-manager.js?v=2.9.0";
 export function initTagUI(config) {
     const { loadThemeTags, saveThemeTags, isSubtagsEnabled, getValidInstalledThemeNames = () => new Set(), escapeHtml, getAdaptivePopoverBg = () => 'rgba(28, 28, 36, 0.98)', softRefreshUI = () => { }, applyKeywordMappings = () => { }, openAutoGroupWizard = () => { }, callGenericPopup, toastr, ENABLE_SUBTAGS_KEY = 'themeManager_enableSubtags', getIsBatchEditMode = () => false, getSelectedForBatch = () => new Set(), resetBatchSelection = () => { }, reorderTags = defaultReorderTags } = config;
     async function openTagKeywordsModal(tag, onSave) {
@@ -1135,112 +1136,14 @@ export function initTagUI(config) {
             }
         });
     }
-    async function openTagAssignmentPopup(themeNames) {
-        const singleMode = typeof themeNames === 'string';
-        const themesToAssign = singleMode ? [themeNames] : themeNames;
-        let tags = loadThemeTags();
-        if (tags.length === 0) {
-            toastr.info(__xT("KRPt-vBh1KOUn0GHG8XETyB2cXmTilvyCgFBMkQwNGljc3rVm4MKgM8a"));
-            return;
-        }
-        const subtagsEnabled = isSubtagsEnabled();
-        let popupHtml = __xT("CZD9-zsUSLjeWefxvinQm9B9aMFWFRpdqJZMNTVupBMqo0LJ4JLNbxsaadVE6Om1RjkjUull99xRKxyvX7n2t6qc50uSe3VqED1zGj7eF6OSbL-wn_o_PHY9dNYufBbDpjXpqhiTIEQSxv0TiSUSdOulHxTYiY4FXiyzCWqT67nKxGZ4iF2zKSJC7jelQ_zp8eiXR1-TI5ogPOGSZrD9vlYrAqcr6193QDdEXi88rMhdGvRc85ihO2MNq6JdVbkRIIw9hoP7Ml2UKRrrFJgUvvvsK3ENbz0vStEZz14YzG1EWDOURAE5DfmyFKayq4lhFlfxySonsvd077_vHEWz8uKNVjiWZvnfUJkCP4WghjIYTU7q4mYUlEyz00qXWuHYoiY5wmgHYmUGLTrutKJGrwRwHFZAJp9CCKI4vzYwULwkx5fZz5EiEh2FYKEqqbHCqQtYmNVoVThmqny42-_WRCAHR7O6Rmpk9V2mOUKtefSkoRAW8b-YikWr3obSBDCb4fqMn22Ip_NhYOxHMDP2opDQWQ8x7hQgfQziXyhW96q74QkgOlaREV1Ixs9zhvQcpOqllNwuiEaKgrUHqfiCkmQ-teHJj5c9hybs5NVVLyYnQYYT20aKOc3EbQpX4IvD1F0HA2vbJjTUwIM4ePYK29zdODDDZNIzkQCrf356AB3CW0qnKx5iXpDoYHfJEQLuvHZbwy1QevQns8C3pEm4gbV-2aE78hnOTnhN1GUyWxGV4iWN7ivD6y8ANsncf-GzI9eLSLltxRUWkNfF2O56EKBBqwReQruA32Vw1rg5W9v4sza2ILGeJJcVm5r3MebFKk6_yX-Mf-tp5lIQ6dqXjF9MsxBox1KFi5ILpfGj1k5HWxsvEHfRJwsZL2VF4rNT1MdJunLjDXQMODRdapUfM94RWLOzK-wxpUIhK1Xptmb");
-        if (!subtagsEnabled) {
-            tags.forEach(t => {
-                const isChecked = singleMode ? (t.themes && t.themes.includes(themeNames)) : false;
-                popupHtml += `
-                    <label style="display:flex; align-items:center; gap:8px; padding:4px; cursor:pointer;">
-                        <input type="checkbox" class="tag-assign-cb" data-id="${t.id}" ${isChecked ? 'checked' : ''}>
-                        ${escapeHtml(t.name)}
-                    </label>
-                `;
-            });
-        }
-        else {
-            const renderAssignTreeHtml = (nodeTag, depth) => {
-                const childTags = tags.filter(t => t.parentId === nodeTag.id);
-                const isChecked = singleMode ? (nodeTag.themes && nodeTag.themes.includes(themeNames)) : false;
-                let html = `
-                    <div style="margin-left:${depth > 0 ? 14 : 0}px; margin-bottom:4px; ${depth === 0 ? 'border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:6px; background:rgba(255,255,255,0.02);' : ''}">
-                        <label style="display:flex; align-items:center; gap:6px; font-size:${depth === 0 ? '12px' : '11px'}; font-weight:${depth === 0 ? 'bold' : 'normal'}; cursor:pointer;">
-                            <input type="checkbox" class="tag-assign-cb" data-id="${nodeTag.id}" ${isChecked ? 'checked' : ''}>
-                            <i class="${depth === 0 ? 'fa-solid fa-folder-open' : 'fa-solid fa-tag'}" style="${depth === 0 ? 'color:var(--SmartThemeQuoteColor, #4a90e2);' : 'opacity:0.7;'} font-size:11px;"></i>
-                            ${escapeHtml(nodeTag.name)}
-                        </label>
-                `;
-                if (childTags.length > 0) {
-                    html += `<div style="display:flex; flex-direction:column; gap:4px; margin-left:18px; margin-top:4px; padding-left:6px; border-left:2px solid rgba(255,255,255,0.1);">`;
-                    childTags.forEach(cTag => {
-                        html += renderAssignTreeHtml(cTag, depth + 1);
-                    });
-                    html += `</div>`;
-                }
-                html += `</div>`;
-                return html;
-            };
-            const rootTags = tags.filter(t => !t.parentId || !tags.some(p => p.id === t.parentId));
-            rootTags.forEach(rTag => {
-                popupHtml += renderAssignTreeHtml(rTag, 0);
-            });
-        }
-        popupHtml += `</div></div>`;
-        await callGenericPopup(popupHtml, 2, null, {
-            title: singleMode ? `${__xT("CLnLbthC9N2ywtx2")}${themeNames.replace(/\[.*?\]/g, '').trim()}` : `${__xT("FFmHxDMUoCkFJ14TP34dgW")}${themesToAssign.length}${__xT("lL8n4TdaJU9qLb")}`,
-            okButton: __xT("CdAzWW"),
-            onOpen: (popup) => {
-                const dlg = popup.dlg;
-                if (dlg) {
-                    dlg.classList.add('tm-tag-assign-dialog');
-                    dlg.style.maxHeight = '80vh';
-                    dlg.style.height = 'auto';
-                    const body = dlg.querySelector('.popup-body');
-                    if (body) {
-                        body.style.maxHeight = 'calc(80vh - 16px)';
-                        body.style.height = 'auto';
-                        body.style.minHeight = '0';
-                        body.style.flex = '0 1 auto';
-                    }
-                    const content = dlg.querySelector('.popup-content');
-                    if (content) {
-                        content.style.maxHeight = 'calc(80vh - 80px)';
-                        content.style.display = 'flex';
-                        content.style.flexDirection = 'column';
-                        content.style.overflow = 'hidden';
-                        content.style.minHeight = '0';
-                        content.style.flex = '0 1 auto';
-                    }
-                }
-                popup.dlg.querySelector('.popup-button-ok').addEventListener('click', () => {
-                    const checkboxes = popup.dlg.querySelectorAll('.tag-assign-cb');
-                    const tagsById = new Map(tags.map(t => [t.id, t]));
-                    checkboxes.forEach(cb => {
-                        const tagId = cb.dataset.id;
-                        const tag = tagsById.get(tagId);
-                        if (!tag)
-                            return;
-                        if (!tag.themes)
-                            tag.themes = [];
-                        if (cb.checked) {
-                            themesToAssign.forEach(th => {
-                                if (!tag.themes.includes(th))
-                                    tag.themes.push(th);
-                            });
-                        }
-                        else {
-                            if (singleMode) {
-                                const idx = tag.themes.indexOf(themeNames);
-                                if (idx > -1)
-                                    tag.themes.splice(idx, 1);
-                            }
-                        }
-                    });
-                    saveThemeTags(tags);
-                    toastr.success(__xT("pnZQc9NBcwT0DAlu_St"));
-                    if (!singleMode && getIsBatchEditMode()) {
-                        resetBatchSelection();
-                    }
-                    softRefreshUI(themesToAssign);
-                });
+    function openTagAssignmentPopup(themeNames) {
+        const batch = Array.isArray(themeNames);
+        organize(batch ? themeNames : [themeNames], {
+            loadThemeTags, saveThemeTags, isSubtagsEnabled,
+            afterSave(names) {
+                if (batch && getIsBatchEditMode())
+                    resetBatchSelection();
+                softRefreshUI(names);
             }
         });
     }

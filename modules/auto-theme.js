@@ -1,6 +1,6 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.8.16";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.0";
 export function initAutoTheme(options) {
-    const { AUTO_THEME_KEY, THEME_DAY_NIGHT_PAIRS_KEY, hasNativeLock = () => false, managerPanel, originalSelect, allParsedThemes: initialThemes, getAllParsedThemes, themeItemMap, loadThemeTags, getThemeForTarget, applyThemeDirect, applyBackgroundDirectly, themeBackgroundBindings, escapeHtml } = options;
+    const { AUTO_THEME_KEY, THEME_DAY_NIGHT_PAIRS_KEY, hasNativeLock = () => false, managerPanel, originalSelect, allParsedThemes: initialThemes, getAllParsedThemes, themeItemMap, getThemeForTarget, applyThemeDirect, applyBackgroundDirectly, themeBackgroundBindings, escapeHtml } = options;
     function getParsedThemes() {
         if (typeof getAllParsedThemes === 'function') {
             const list = getAllParsedThemes();
@@ -41,6 +41,17 @@ export function initAutoTheme(options) {
         nightTarget: ''
     };
     let themeDayNightPairs = loadThemeDayNightPairs();
+    const pairIndex = new Map();
+    function indexPairs() {
+        pairIndex.clear();
+        for (const pair of themeDayNightPairs) {
+            for (const name of [pair.dayTheme, pair.nightTheme]) {
+                if (name && !pairIndex.has(name))
+                    pairIndex.set(name, pair);
+            }
+        }
+    }
+    indexPairs();
     function loadThemeDayNightPairs() {
         try {
             const raw = JSON.parse(localStorage.getItem(THEME_DAY_NIGHT_PAIRS_KEY));
@@ -72,13 +83,17 @@ export function initAutoTheme(options) {
         return [];
     }
     function saveThemeDayNightPairs(pairs) {
+        localStorage.setItem(THEME_DAY_NIGHT_PAIRS_KEY, JSON.stringify(pairs));
+        const previous = new Map(pairIndex);
         themeDayNightPairs = pairs;
-        localStorage.setItem(THEME_DAY_NIGHT_PAIRS_KEY, JSON.stringify(themeDayNightPairs));
+        indexPairs();
+        for (const name of previous.keys()) {
+            if (!pairIndex.has(name))
+                updateThemeItemDayNightState(name);
+        }
     }
     function getPairForTheme(themeName) {
-        if (!themeName || !Array.isArray(themeDayNightPairs))
-            return null;
-        return themeDayNightPairs.find(p => p && (p.dayTheme === themeName || p.nightTheme === themeName)) || null;
+        return pairIndex.get(themeName) || null;
     }
     function executeManualThemeToggle() {
         const currentTheme = originalSelect.value;
@@ -247,7 +262,7 @@ export function initAutoTheme(options) {
         if (pair) {
             linkDaynightBtn.classList.add('daynight-linked');
             const otherTheme = pair.dayTheme === themeName ? pair.nightTheme : pair.dayTheme;
-            linkDaynightBtn.title = `${__xT("B-QDCC_o2KvSfdOHB7S_EdRhI6nhSx3KqlPrrHVf")}${otherTheme || __xT("Xxfb97sr")})`;
+            linkDaynightBtn.title = `${pair.name || __xT("Ut4e6GqlXgp")}${__xT("R6CpuXKc")}${otherTheme || __xT("Xxfb97sr")}`;
         }
         else {
             linkDaynightBtn.classList.remove('daynight-linked');
@@ -271,7 +286,7 @@ export function initAutoTheme(options) {
         const daySelect = daynightModal.querySelector('#tm-daynight-day-select');
         if (titleSpan)
             titleSpan.textContent = themeName;
-        if (window.jQuery) {
+        if (window.jQuery?.fn?.select2) {
             try {
                 $(nightSelect).select2('destroy');
             }
@@ -297,6 +312,7 @@ export function initAutoTheme(options) {
         if (daySelect)
             daySelect.innerHTML = optionsHtml;
         const existingPair = getPairForTheme(themeName);
+        daynightModal.querySelector('#tm-pair-name').value = existingPair?.name || '';
         let targetDay = '';
         let targetNight = '';
         if (existingPair) {
@@ -319,7 +335,7 @@ export function initAutoTheme(options) {
         if (nightSelect)
             nightSelect.value = targetNight;
         daynightModal.style.display = 'flex';
-        if (window.jQuery) {
+        if (window.jQuery?.fn?.select2) {
             $([nightSelect, daySelect]).select2({
                 dropdownParent: $(daynightModal).find('.tm-modal-content'),
                 width: '100%'
@@ -366,6 +382,7 @@ export function initAutoTheme(options) {
                 return true;
             });
             themeDayNightPairs.push({
+                name: daynightModal.querySelector('#tm-pair-name').value.trim().slice(0, 48),
                 dayTheme: finalDay,
                 nightTheme: finalNight
             });
@@ -421,13 +438,27 @@ export function initAutoTheme(options) {
         themeDayNightPairs.forEach((pair, index) => {
             html += `<div style="display:flex; align-items:center; justify-content:space-between; background:rgba(0,0,0,0.15); padding:6px 10px; border-radius:4px;">
                 <div style="font-size:12px;">
+                    ${pair.name ? `<strong>${escapeHtml(pair.name)}</strong><br>` : ''}
                     <span style="color:#fadb14;"><i class="fa-solid fa-sun"></i> ${escapeHtml(pair.dayTheme || __xT("Xxfb97sr"))}${__xT("q2CuipCyslyx1lONOMKf8ubmlb73OKKlUU94lHhSkAkt9mlcoffdGaDCp2Ye0gA-aIOumf4u-_UupQptqxLCrUL1_4ShAfw59vL1YDpGHVaSu8cyW0_w-gZVWoaRwBMdF5RCdEZX9G0jhgMq0F6H1m2n6n97PwVOamyKYAAXzGbLyo92vT91fW34wyB600wGLRtX0dY60rYQl-gCRHTwUL0f44tUX-yUYWq5WMa-NQ13EIkkh9pcv7e9hgEKmFnShAz95wbOV42CjTd1HjIXf5s1w8XnzIjrnuqXS_IxJd9qrvZebd1clUma6AmP2f6exWZ-M3YyMH2-ltFRTixTC_CV9X2Ch_Do38aXEY14DVSgS35CQgxjO-GloDDskzqKeSDdHe69GxfNfLVTaCWUR8wRF3XYyqWr4whzBsK0JFhJAp")}${escapeHtml(pair.nightTheme || __xT("Xxfb97sr"))}</span>
                 </div>
-                <button class="tm-remove-pair-btn menu_button" data-index="${index}" style="padding:1px 6px; font-size:11px; margin:0; width:auto;"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="tm-use-pair menu_button" data-index="${index}${__xT("4cZ4kfmPFPYUTZMZciAG5PNvymyYLYWFFS2lig0_wEOpCpC6utWb0GwuW45zavt0BuXlIKF45zxfGH-OyeqcKvqy9dpzTayF2u-dqrOyafmR_U5ryqtVptWedyjySkm11RtNF8No1cqq6xaM5oSwJwSwndKNlBqgacy6wsDNq68jTj8jgaNQFNVhEauPaIFl56WhAGDO2DfZcUBAqeX9nVQQvViatg2l2XbELvhvwoXp2yuIK1zBIoQD1VCDITLF22LGNHujRiZ00Hy47QnllBkBNBUfnnqzDvP1tJNUdXW")}${index}" style="padding:1px 6px; font-size:11px; margin:0; width:auto;"><i class="fa-solid fa-xmark"></i></button>
             </div>`;
         });
         html += '</div>';
         pairsContainer.innerHTML = html;
+        pairsContainer.querySelectorAll('.tm-use-pair').forEach(btn => btn.addEventListener('click', () => {
+            const pair = themeDayNightPairs[Number(btn.dataset.index)];
+            const day = autoThemeModal.querySelector('#auto-theme-day-target');
+            const night = autoThemeModal.querySelector('#auto-theme-night-target');
+            if (![day, night].every((select, i) => Array.from(select.options).some(o => o.value === (i ? pair.nightTheme : pair.dayTheme)))) {
+                return toastr.warning(__xT("_RHvYcXBXvQ77tZo2qlv2xE8kXxu5g5j2CImZWEzJxddhp"));
+            }
+            day.value = pair.dayTheme;
+            night.value = pair.nightTheme;
+            if (window.jQuery?.fn?.select2)
+                $([day, night]).trigger('change.select2');
+            toastr.info(__xT("5wo1l7SiVrkwgfXQHQJ3JzSyssJ8NEOaL3qbBa"));
+        }));
         pairsContainer.querySelectorAll('.tm-remove-pair-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const idx = parseInt(e.currentTarget.dataset.index);
@@ -448,10 +479,9 @@ export function initAutoTheme(options) {
             return;
         const dayTarget = autoThemeModal.querySelector('#auto-theme-day-target');
         const nightTarget = autoThemeModal.querySelector('#auto-theme-night-target');
-        const tags = typeof loadThemeTags === 'function' ? loadThemeTags() : [];
         if (!dayTarget || !nightTarget)
             return;
-        if (window.jQuery) {
+        if (window.jQuery?.fn?.select2) {
             try {
                 $(dayTarget).select2('destroy');
             }
@@ -462,14 +492,6 @@ export function initAutoTheme(options) {
             catch (e) { }
         }
         let optionsHtml = __xT("xSzVsp0J9gukLIaQ1jM5MjFrv6kzlhyAD7hh2q-NusuHEUpyj5iGEqm-zFYK23LlhmoF4V8_zpap849bIhu");
-        if (tags.length > 0) {
-            optionsHtml += __xT("zP4jz_pbbk2b_S6Du4qJaLz5eWs2gS2RElZLtJo4cM9XzYniFtb5DPcbevKzkVWxvWrqjgJJeq3j957p");
-            tags.forEach(t => {
-                optionsHtml += `<option value="[Tag] ${t.id}${__xT("Px2UuMHYFldFJ14T674SgW")}${escapeHtml(t.name)}</option>`;
-            });
-            optionsHtml += '</optgroup>';
-        }
-        optionsHtml += __xT("8q2-A81kgRKPFUCtL8uoyJeZ1-6NGE_oXRy08zmdK-bZmUdfBAhUearC1P0Tgm2iyD3E6MsAaV9");
         const themesList = getParsedThemes();
         if (Array.isArray(themesList)) {
             themesList.forEach(t => {
@@ -480,13 +502,12 @@ export function initAutoTheme(options) {
                 }
             });
         }
-        optionsHtml += '</optgroup>';
         dayTarget.innerHTML = optionsHtml;
         nightTarget.innerHTML = optionsHtml;
         dayTarget.value = autoThemeSettings.dayTarget;
         nightTarget.value = autoThemeSettings.nightTarget;
         populateAutoThemePairsList();
-        if (window.jQuery) {
+        if (window.jQuery?.fn?.select2) {
             $([dayTarget, nightTarget]).select2({
                 dropdownParent: $(autoThemeModal).find('.tm-modal-content'),
                 width: '100%'

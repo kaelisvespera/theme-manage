@@ -2,8 +2,8 @@
     "name": "Theme Manager",
     "display_name": "美化管理助手",
     "author": "inkfoxxxx / kaelisvespera",
-    "version": "2.8.16",
-    "description": "一个功能齐全的主题管理器，支持分类、搜索、收藏、重命名、批量管理与导入、背景图绑定、批量导入或删除背景图。",
+    "version": "2.9.0",
+    "description": "主题列表与画廊、色系筛选、标签整理、角色和背景绑定、昼夜方案、批量导入与本机预览管理。",
     "requires": [],
     "js": "script.js",
     "css": "style.css"

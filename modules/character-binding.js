@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=2.8.16";
-export function initCharacterBinding({ CHARACTER_THEME_BINDINGS_KEY, hasNativeLock = () => false, loadThemeTags, allParsedThemes, getAllParsedThemes, stKnownThemes, themeBackgroundBindings, applyThemeDirect, updateActiveState, applyBackgroundDirectly, escapeHtml }) {
+import { T as __xT } from "./textTable.js?v=2.9.0";
+export function initCharacterBinding({ CHARACTER_THEME_BINDINGS_KEY, hasNativeLock = () => false, allParsedThemes, getAllParsedThemes, stKnownThemes, applyThemeDirect, updateActiveState, escapeHtml }) {
     function getParsedThemes() {
         if (typeof getAllParsedThemes === 'function') {
             const list = getAllParsedThemes();
@@ -11,25 +11,9 @@ export function initCharacterBinding({ CHARACTER_THEME_BINDINGS_KEY, hasNativeLo
         return [];
     }
     function getThemeForTarget(target) {
-        if (!target || typeof target !== 'string')
+        if (typeof target !== 'string' || !target)
             return null;
-        if (target.startsWith('[Tag] ')) {
-            const tagId = target.replace('[Tag] ', '');
-            const tags = typeof loadThemeTags === 'function' ? loadThemeTags() : [];
-            const tag = tags.find(t => t.id === tagId);
-            if (!tag || !tag.themes || tag.themes.length === 0)
-                return null;
-            const pool = getParsedThemes().filter(t => tag.themes.includes(t.value));
-            if (pool.length > 0) {
-                return pool[Math.floor(Math.random() * pool.length)].value;
-            }
-        }
-        else {
-            const raw = String(target).trim();
-            if (stKnownThemes?.has(raw) || getParsedThemes().some(t => t.value === raw))
-                return raw;
-        }
-        return null;
+        return stKnownThemes?.has(target) || getParsedThemes().some(t => t.value === target) ? target : null;
     }
     function getAvatarFilename(url) {
         if (!url)

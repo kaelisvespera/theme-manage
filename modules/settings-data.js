@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=2.8.16";
+import { T as __xT } from "./textTable.js?v=2.9.0";
 const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const text = x => typeof x === 'string';
 const words = x => Array.isArray(x) && x.every(text);
@@ -7,6 +7,7 @@ const safeMap = x => record(x) && Object.keys(x).every(k => !(k in Object.protot
 export function validTags(tags) {
     if (!Array.isArray(tags) || !tags.every(t => record(t) && id(t.id) && text(t.name) && t.name.trim()
         && (t.keywords === undefined || words(t.keywords)) && (t.themes === undefined || words(t.themes))
+        && (t.excludedThemes === undefined || words(t.excludedThemes))
         && (t.globalKeywords === undefined || typeof t.globalKeywords === 'boolean')))
         return false;
     const byId = new Map(tags.map(t => [String(t.id), t]));
@@ -42,7 +43,7 @@ const validators = {
     theme_manager_active_tag_path: x => Array.isArray(x) && x.every(id),
     themeManager_activeTagsFilters: x => (Array.isArray(x) && x.every(id)) || text(x) || (safeMap(x) && Object.values(x).every(b => typeof b === 'boolean')),
     themeManager_themeDayNightPairs: x => Array.isArray(x)
-        ? x.every(p => record(p) && [p.dayTheme, p.nightTheme].every(v => v == null || text(v)) && (p.dayTheme || p.nightTheme))
+        ? x.every(p => record(p) && (p.name == null || (text(p.name) && p.name.length <= 48)) && [p.dayTheme, p.nightTheme].every(v => v == null || text(v)) && (p.dayTheme || p.nightTheme))
         : safeMap(x) && Object.values(x).every(p => record(p) && [p.dayTarget, p.nightTarget].every(v => v == null || text(v))),
     themeManager_autoTheme: x => record(x)
         && [x.enabled, x.enableManualToggle].every(v => v === undefined || typeof v === 'boolean')
@@ -51,6 +52,9 @@ const validators = {
         && [undefined, 'time', 'system'].includes(x.mode)
 };
 const enums = {
+    themeManager_view: ['gallery', 'list'],
+    themeManager_gallerySize: ['4', '8', '12', '16'],
+    themeManager_colorSteps: ['6', '12'],
     themeManager_listMode: ['scroll', 'page'],
     themeManager_tagFilterMode: ['or', 'and'],
     themeManager_tagPillMode: ['all', 'none', 'leaf', 'l1', 'l2', 'sub'],
@@ -81,7 +85,10 @@ export function commitSettings(entries, storage = localStorage) {
     try {
         for (const [key, value] of entries) {
             const previous = storage.getItem(key);
-            storage.setItem(key, value);
+            if (value === null)
+                storage.removeItem(key);
+            else
+                storage.setItem(key, value);
             undo.push([key, previous]);
         }
     }
@@ -94,5 +101,5 @@ export function commitSettings(entries, storage = localStorage) {
         }
         throw error;
     }
-    return entries.size;
+    return undo.length;
 }
