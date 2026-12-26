@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=2.9.0";
+import { T as __xT } from "./textTable.js?v=2.9.1";
 export function initCharacterBinding({ CHARACTER_THEME_BINDINGS_KEY, hasNativeLock = () => false, allParsedThemes, getAllParsedThemes, stKnownThemes, applyThemeDirect, updateActiveState, escapeHtml }) {
     function getParsedThemes() {
         if (typeof getAllParsedThemes === 'function') {

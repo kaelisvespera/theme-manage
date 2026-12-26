@@ -1,7 +1,7 @@
-import { T as __xT } from "./textTable.js?v=2.9.0";
-import { classify, families, palette, sampleImage } from "./theme-palette.js?v=2.9.0";
-import { sheet, accountPanel } from "./theme-tools.js?v=2.9.0";
-import { metadata, readImages, remapImages } from "./preview-store.js?v=2.9.0";
+import { T as __xT } from "./textTable.js?v=2.9.1";
+import { classify, families, palette, sampleImage } from "./theme-palette.js?v=2.9.1";
+import { sheet, accountPanel } from "./theme-tools.js?v=2.9.1";
+import { metadata, readImages, remapImages } from "./preview-store.js?v=2.9.1";
 const icon = (id, fa, tip) => '<button class="menu_button" type="button" id="tm-' + id +
     '" title="' + tip + '" aria-label="' + tip + '"><i class="fa-solid fa-' + fa + '"></i></button>';
 export const toolbar = `
@@ -276,7 +276,7 @@ export function createBrowser({ panel, catalog, bindings, active, rerender, loca
     }
     async function preview(name) {
         try {
-            const { managePreviews } = await import("./preview-manager.js?v=2.9.0");
+            const { managePreviews } = await import("./preview-manager.js?v=2.9.1");
             managePreviews({ name, catalog, drawPreview, bindings, sampleBackground, refresh });
         }
         catch {
@@ -348,7 +348,7 @@ export function createBrowser({ panel, catalog, bindings, active, rerender, loca
     $('current-preview').addEventListener('click', () => preview(active()));
     $('library').addEventListener('click', () => preview(null));
     $('account').addEventListener('click', accountPanel);
-    $('updates').addEventListener('click', () => sheet(__xT("Ogvi35n0Jw_3-FLQ"), __xT("DnxppsrGY1FobLLJUYJEa5crOZJABuSJeGs3diWCNit2H-oGzQbWtZzWb_PbuONTNiNtxYoh3XD4CO268iForL77ZHIiO0Jl5UqOxKgyRQqrXFNpMivSaUuukAno0BTmHVK7rEu2iJW2ctFiJEbp5NZh7M0X2kf9Jpa9mhZTunAv-v7uwRxJMkPDY3UaWOR2KDWDpL3xyANZjQPn6UGrnOcE2uaNND3SC9zcTGxqflPZZF2mvBfjYCK0Jm5QOnqse7lfwbxzKXhWu36RaxXk2m5zFo4qy959HFsZNfMhPPTm95ZlwsEPX9w24hq3BQNzNlKSeZoYLcfNrdGzripKI40S7dJ37nFQp74sU11ba8H-jINgb0R7wdalzl_pdD8grQ6nrrr4-m-YGBcezHxD8ViaRxTrqDtb5NUnJ7Y6cBSYiW0rNpjccvwq-sEw_NqHzBP8zz6goCneUEf-8INZRxxs6IDhX1V9u-4sP48HkmnjeFahYI4u-qYqFgnoY_G5mVzrgBASU9d4KrpvNBQa7QPlGUMxlP_VAX0Pos5DJVdplSrGsioe0RtgDuTjC7_hKsf42Ln6-YqFzTnf0CNHeATUkz1tJ5RMaPegnJb3b2pjppTwMqud4sg4SKAr-CNWf1_A_WyMrHAeQnxRqwzAdZoQA7QWJ6G8lusQalevY7JGhaBNoLjZi9fIx121YB6uP1CAUawbPMq6kHsZ3vPjV7kuEuzNhT3w11gE69SgQeE3bLnvIDZe_O3wNzJD5WAkQ9d8tGTgIBFMIppG250pm7I_1XRziXWvSeOkiuxVZJP5GfhcaGlI55rOWbkvLdXGALoNHGaF4VoQlAk_sHZc-LEiJ0pmd_Jz6gHdiYQd5n5sgvErXedQ4NluzPkBdxsXRHT9MkoR5l-n5d8ShTFbseXCYc1j3KFa9rVAbczEWR4BhMwMMtLVeTpz53C6LV_H8n_P9hHb_N9BUQUV_VkCua8BMVV137jcZoI9ZjXv865eamvkPgWcAIPSlPDQSyvfn8WwPev6xTXH4Sg_D3iZyI7Isvw-NN8i5DzPNaoHsFwXBnooe-rx8gD-9t-62y0-nsCTdXS2")));
+    $('updates').addEventListener('click', () => sheet(__xT("Ogvi35n0Jw_3-FLQ"), __xT("grScsvxjJHhxCapkvJPKcG3ju-L133MvIfWmCLl2tLU1nhUh2MkqSixALLByH6ylFhp5SZRTk9JTWg9UUJsWpt2dZ5derrGCT3rzK4XEOCJVwcstTeDfHcizmd6QGTXpRMKk64f1LZ3hB1pKqwQbfowZA0fU8OhlgsJTW771P6lUrDJSSiKmV4eS8hLJS72q13axZZaHwwzZ_4wPmaworXE513LBQJiHmnBMGasyKipus2DKFp8Mt2hej7tAtyH2YXEP8HmS2MQpjkiYe0tjSAalZOLLEBinCw_no9vpclBNrcowKjXj6oRpLwSeYoQBILqvf2GmufZSUjSEJNKCaadaGZsGMZbjv84uoiIsS5qaNilz-TKHsCmvmW3p3nt1o2oc9-83F_2YRkeWB4z5ODIqmB2Sw9IR_eZBxb_Jnvy5KFOprcZjXgIadnBD1pSfv3Ch8I8cLYPOcZe1bgfLCOsiBN0JtqahF21Jml0-YngAhK2s7K6esWpVz88eyTRY0xflDVEgTbTZc6jA0v3QxE4sdDqig2ZH5e1L8vFnpRqr-nw_jr3YUS9Nwv8zBWpoj5nvxoMcTXR6ldATKPMrbjpMOESbTAR1l3f-WahGe0F8xymLekA6-Vzx6C5bwu5FHCeK1iGZOYyWxLWAyLozMEXx36Q63rrXzEWZm_VwCBpTcRLdscJP4kASETbyref9clr4oEUpUlPw4kg9ebP0f-vYbV0P91ZY_EL9G8Z6OWhC-15ZvY8axGe6Uf1y-slxwQNSYnlzivrp1psUXx2AjgQEZp0vSYC5jUSbEQLZ6Zmd7B7tPJEoZjQfzGNJZG3d9tkffMrCJbMYirB4bQkEHo2rKGKV8kx72TWIxewdo5cPlcyQPU6NNojlGLWaKrA9j67wWr3NWdGy9_KQzl4IuE2CL0yTMxLrMeFHHOAIokWGohru2T6E6hYC3ciqRv1lMZhMrRGUz13cVqiM55qlVA6880GQHSsuoVuXQfjF0Hd3IZK73EnCUYlQwYNZUu4yOg3AJ0Wl72XVQtXD8lE8Coqk6R_mE6T46WUL5OeZEYqyHvu5ZMQB2skh-zgFYM8z9ow9azAc4svWapr_rKp0hnK2qbtLIK63Co3A646AO5erIRhZbPL0GR09N8cvcsl0437mke99lVmt0F668vPvzfzNlbDZEgXm6ocrf3XV0g2wtcBkU7mCxlG0DduzJFFS0eMkpNNIRFA0mQov9UdimtK9Dpplw_tZr-Gw8z2DVCSs-tkPClL5Hk1ct-tdFKsj")));
     $('locate').addEventListener('click', () => locate(active()));
     $('return').addEventListener('click', () => locate(null));
     document.addEventListener('visibilitychange', redraw);

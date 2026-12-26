@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=2.9.0";
+import { T as __xT } from "./textTable.js?v=2.9.1";
 const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const text = x => typeof x === 'string';
 const words = x => Array.isArray(x) && x.every(text);

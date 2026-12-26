@@ -1,4 +1,4 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.9.0";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.1";
 export const AUTO_GROUP_STOPWORDS = new Set([
     'json', 'theme', 'themes', 'preset', 'presets', 'copy', 'new', 'fixed', 'final',
     '360px', '1080p', '720p', 'v1', 'v2', 'v3', 'v4', 'v5', 'v1.0', 'v2.0', 'v3.0',

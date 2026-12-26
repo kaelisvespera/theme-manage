@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=2.9.0";
-import { commitSettings, prepareSettings } from "./settings-data.js?v=2.9.0";
+import { T as __xT } from "./textTable.js?v=2.9.1";
+import { commitSettings, prepareSettings } from "./settings-data.js?v=2.9.1";
 export function sheet(title, html) {
     const dialog = document.createElement('dialog');
     dialog.className = 'tm-sheet';

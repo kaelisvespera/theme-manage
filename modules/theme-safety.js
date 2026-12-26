@@ -1,4 +1,4 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.9.0";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.1";
 const invalid = /[\\/:*?"<>|\x00-\x1f\x80-\x9f]/g;
 const encoder = new TextEncoder();
 export function fileKey(name) {

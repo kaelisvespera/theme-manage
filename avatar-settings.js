@@ -1,4 +1,4 @@
-import { T as __xT } from "./modules/textTable.js?v=2.9.0";
+import { T as __xT } from "./modules/textTable.js?v=2.9.1";
 (function () {
     const ADJUSTMENTS_KEY = 'themeManager_avatarAdjustments';
     let _cachedAdjustments = null;

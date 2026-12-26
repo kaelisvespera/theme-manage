@@ -1,4 +1,4 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.9.0";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.1";
 export function initAutoTheme(options) {
     const { AUTO_THEME_KEY, THEME_DAY_NIGHT_PAIRS_KEY, hasNativeLock = () => false, managerPanel, originalSelect, allParsedThemes: initialThemes, getAllParsedThemes, themeItemMap, getThemeForTarget, applyThemeDirect, applyBackgroundDirectly, themeBackgroundBindings, escapeHtml } = options;
     function getParsedThemes() {

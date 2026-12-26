@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=2.9.0";
-import { validTags } from "./settings-data.js?v=2.9.0";
+import { T as __xT } from "./textTable.js?v=2.9.1";
+import { validTags } from "./settings-data.js?v=2.9.1";
 export const THEME_TAGS_KEY = 'themeManager_themeTags';
 export function createTagManager(config = {}) {
     const { getValidInstalledThemeNames = () => new Set(), getAllParsedThemes = () => [], } = config;
