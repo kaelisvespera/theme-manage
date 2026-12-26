@@ -1734,22 +1734,39 @@ dialog.tm-sheet .tm-sheet-actions, dialog.tm-sheet header {
     }
     #theme-manager-panel.batch-edit-mode .theme-content .tm-cards .theme-item-buttons { display: none !important; }
 }
-#theme-manager-panel .tm-modal { height: 100dvh !important; }
-#theme-manager-panel .tm-modal-content { max-height: 85dvh !important; }
-#theme-manager-panel .tm-modal-body { min-height: 0; overflow-y: auto; }
-#theme-manager-panel .tm-modal-header, #theme-manager-panel .tm-modal-footer { flex-shrink: 0; }
+dialog.tm-modal[open] {
+    display: flex;
+    box-sizing: border-box;
+    margin: 0;
+    border: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    max-width: none;
+    max-height: none;
+    height: 100dvh !important;
+}
+dialog.tm-modal::backdrop { background: transparent; }
+dialog.tm-modal .tm-modal-content {
+    box-sizing: border-box;
+    max-height: min(85dvh, 100%) !important;
+    overscroll-behavior: contain;
+}
+dialog.tm-modal .tm-modal-body { min-height: 0; overflow-y: auto; }
+dialog.tm-modal .tm-modal-header, dialog.tm-modal .tm-modal-footer { flex-shrink: 0; }
 #tm-pairs-list-container > div > div { gap: 4px; flex-wrap: wrap; }
 #tm-pairs-list-container > div > div > div { overflow-wrap: anywhere; min-width: 0; flex: 1 1 90px; }
 dialog.tm-sheet[open] {
     position: fixed;
-    inset: var(--tm-top, 0px) 0 auto;
-    margin: max(8px,env(safe-area-inset-top)) auto 0;
+    --tm-gap: 12px;
+    inset: calc(var(--tm-top, 0px) + env(safe-area-inset-top)) env(safe-area-inset-right)
+        calc(100dvh - var(--tm-vh, 100dvh) - var(--tm-top, 0px) + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+    margin: auto;
+    height: fit-content;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     width: min(92vw, 460px);
     max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);
-    max-height: calc(var(--tm-vh, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+    max-height: calc(var(--tm-vh, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2 * var(--tm-gap));
     border: 1px solid var(--SmartThemeBorderColor, #8887);
     background-color: var(--SmartThemeBlurTintColor, #292b32);
     color: var(--SmartThemeBodyColor, #f6f6f6);
@@ -1761,8 +1778,42 @@ dialog.tm-sheet[open] {
     font-size: .95em;
 }
 dialog.tm-sheet::backdrop { background: #0008; }
+
+dialog.tm-managed-dialog::backdrop { touch-action: pinch-zoom; }
+dialog.tm-managed-dialog { overscroll-behavior: contain; }
 dialog.tm-sheet header { justify-content: space-between; flex: none; }
 dialog.tm-sheet header strong { flex: 1; max-height: 3em; overflow: auto; }
+dialog.tm-sheet output:empty { display: none; }
+dialog.tm-release-notes[open] {
+    --tm-gap: clamp(18px, 7dvh, 64px);
+    width: min(90vw, 460px);
+    padding: 12px clamp(16px, 4.5vw, 24px) 18px;
+    box-shadow: 0 12px 40px #0003;
+}
+dialog.tm-release-notes header {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--SmartThemeBorderColor, #8885);
+    margin: 0;
+    font-size: 1.1em;
+}
+dialog.tm-release-notes header .menu_button { min-height: 40px; padding: 4px 10px; font-size: .9em; }
+dialog.tm-release-notes h3 {
+    margin: 0;
+    padding-top: 16px;
+    font-size: 1.03em;
+    line-height: 1.6;
+}
+dialog.tm-release-notes h3 span {
+    display: inline-block;
+    padding: 0 8px;
+    margin-inline-end: 4px;
+    border: 1px solid var(--SmartThemeBorderColor, #8886);
+    border-radius: 8px;
+    font-size: .86em;
+    font-variant-numeric: tabular-nums;
+}
+dialog.tm-release-notes p { margin: .6em 0 0; font-size: .96em; line-height: 1.65; }
+dialog.tm-release-notes p + h3 { border-top: 1px solid var(--SmartThemeBorderColor, #8885); margin-top: 16px; }
 dialog.tm-sheet section { overflow: auto; min-height: 0; overscroll-behavior: contain; }
 dialog.tm-sheet output { flex: none; max-height: 20dvh; overflow: auto; font-size: .9em; padding-block: 5px; }
 dialog.tm-sheet .menu_button { flex-shrink: 0; min-height: 34px; width: auto; margin: 0; }
@@ -1828,7 +1879,6 @@ dialog.tm-sheet.tm-colors-sheet[open] {
 }
 dialog.tm-colors-sheet header { margin-block: 0 6px; }
 dialog.tm-colors-sheet header button.menu_button { min-height: 44px; min-width: 44px; }
-dialog.tm-colors-sheet output:empty { display: none; }
 dialog.tm-colors-sheet section { display: flex; flex-direction: column; gap: 10px; }
 dialog.tm-colors-sheet .tm-color-choices, dialog.tm-colors-sheet .tm-color-modes {
     display: grid;

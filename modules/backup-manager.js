@@ -1,6 +1,6 @@
-import { T as __xT } from "./textTable.js?v=2.9.1";
-import { prepareSettings, commitSettings } from "./settings-data.js?v=2.9.1";
-import { getJSZip, isZipFile, readZipText } from "./theme-import.js?v=2.9.1";
+import { T as __xT } from "./textTable.js?v=2.9.2";
+import { prepareSettings, commitSettings } from "./settings-data.js?v=2.9.2";
+import { getJSZip, isZipFile, readZipText } from "./theme-import.js?v=2.9.2";
 export const BACKUP_MODULE_DEFS = [
     {
         id: 'themes',

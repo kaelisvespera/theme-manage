@@ -1,5 +1,5 @@
-import { T as __xT } from "./textTable.js?v=2.9.1";
-import { sampleImage } from "./theme-palette.js?v=2.9.1";
+import { T as __xT } from "./textTable.js?v=2.9.2";
+import { sampleImage } from "./theme-palette.js?v=2.9.2";
 const database = 'TM-Local-Theme-Cards';
 const legacyDatabase = 'ThemeManagerPreviewImages';
 const images = 'previewImages';

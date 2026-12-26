@@ -2,7 +2,7 @@
     "name": "Theme Manager",
     "display_name": "美化管理助手",
     "author": "inkfoxxxx / kaelisvespera",
-    "version": "2.9.1",
+    "version": "2.9.2",
     "description": "主题列表与画廊、色系筛选、标签整理、角色和背景绑定、昼夜方案、批量导入与本机预览管理。",
     "requires": [],
     "js": "script.js",

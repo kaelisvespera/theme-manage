@@ -1,5 +1,106 @@
-import { T as __xT } from "./textTable.js?v=2.9.1";
-import { commitSettings, prepareSettings } from "./settings-data.js?v=2.9.1";
+import { T as __xT } from "./textTable.js?v=2.9.2";
+import { commitSettings, prepareSettings } from "./settings-data.js?v=2.9.2";
+function onOutsideTap(root, outside, dismiss, signal) {
+    const options = { signal, passive: true };
+    let start;
+    root.addEventListener('pointerdown', e => {
+        start = e.isPrimary && e.button === 0 && outside(e)
+            ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+    }, options);
+    root.addEventListener('pointercancel', () => { start = null; }, options);
+    root.addEventListener('click', e => {
+        const press = start;
+        start = null;
+        if (!press || !e.detail || e.button !== 0 || e.defaultPrevented)
+            return;
+        if (e.pointerId > 0 && press.id !== e.pointerId)
+            return;
+        if (Math.hypot(e.clientX - press.x, e.clientY - press.y) <= 10 && outside(e))
+            dismiss();
+    }, options);
+}
+export function bindDialog(dialog, dismiss = () => dialog.close()) {
+    dialog.classList.add('tm-managed-dialog');
+    const stop = e => e.stopPropagation();
+    dialog.addEventListener('mousedown', stop);
+    dialog.addEventListener('touchstart', stop, { passive: true });
+    dialog.addEventListener('keydown', e => {
+        if (e.key === 'Escape')
+            e.stopPropagation();
+    });
+    onOutsideTap(dialog, e => {
+        if (e.target !== dialog || !dialog.open)
+            return false;
+        if (dialog.classList.contains('tm-modal'))
+            return true;
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom;
+    }, dismiss);
+}
+export function withDismiss(hostPopup) {
+    if (typeof hostPopup !== 'function')
+        return hostPopup;
+    return (content, type, input, options = {}) => hostPopup(content, type, input, {
+        ...options,
+        onOpen(popup) {
+            if (popup.dlg instanceof HTMLDialogElement && options.allowEscapeClose !== false) {
+                bindDialog(popup.dlg, () => {
+                    if (typeof popup.completeCancelled === 'function')
+                        popup.completeCancelled();
+                    else
+                        popup.dlg.querySelector('.popup-button-close, .popup-button-cancel')?.click();
+                });
+            }
+            return options.onOpen?.call(this, popup);
+        },
+    });
+}
+export function watchPanel(panel, collapse) {
+    const drawer = panel.closest('.drawer-content');
+    if (!drawer)
+        return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const active = () => drawer.classList.contains('openDrawer') && panel.isConnected;
+    const outside = e => {
+        if (!active() || panel.contains(e.target) || !e.target.isConnected)
+            return false;
+        if (e.target.closest('dialog, .popup, [role="dialog"], .ui-widget, .select2-container, .select2-dropdown, #toast-container, .drawer-toggle, .drawer-icon'))
+            return false;
+        const other = e.target.closest('.drawer-content');
+        return !other || other === drawer;
+    };
+    const protectDrawer = e => {
+        if (outside(e) && !drawer.contains(e.target) && !drawer.classList.contains('pinnedOpen')) {
+            e.stopPropagation();
+        }
+    };
+    document.body.addEventListener('mousedown', protectDrawer, { signal });
+    document.body.addEventListener('touchstart', protectDrawer, { signal, passive: true });
+    onOutsideTap(document.body, outside, () => {
+        if (!document.activeElement?.closest('dialog[open]'))
+            collapse();
+    }, signal);
+    const root = document.documentElement;
+    root.addEventListener('mousedown', e => {
+        if (e.target !== root || e.isTrusted || e.detail || e.clientX || e.clientY)
+            return;
+        if (!active() || drawer.classList.contains('pinnedOpen'))
+            return;
+        e.stopPropagation();
+        collapse();
+    }, { capture: true, signal });
+    panel.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented || !active())
+            return;
+        if (e.target.closest('input, textarea, select, [contenteditable="true"]'))
+            return;
+        e.stopPropagation();
+        e.preventDefault();
+        collapse();
+    }, { signal });
+    return () => controller.abort();
+}
 export function sheet(title, html) {
     const dialog = document.createElement('dialog');
     dialog.className = 'tm-sheet';
@@ -11,6 +112,7 @@ export function sheet(title, html) {
     const message = text => { $('output').textContent = text; };
     const header = $('header button');
     const close = () => dialog.close();
+    bindDialog(dialog, close);
     header.addEventListener('click', close);
     const cleanup = [];
     dialog.addEventListener('close', () => {

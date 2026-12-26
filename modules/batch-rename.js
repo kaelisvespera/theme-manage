@@ -1,4 +1,4 @@
-import { T as __xT } from "./textTable.js?v=2.9.1";
+import { T as __xT } from "./textTable.js?v=2.9.2";
 export function sanitizeThemeName(str) {
     if (!str)
         return '';

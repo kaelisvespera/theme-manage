@@ -1,4 +1,5 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.9.1";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.2";
+import { bindDialog } from "./theme-tools.js?v=2.9.2";
 export function initAutoTheme(options) {
     const { AUTO_THEME_KEY, THEME_DAY_NIGHT_PAIRS_KEY, hasNativeLock = () => false, managerPanel, originalSelect, allParsedThemes: initialThemes, getAllParsedThemes, themeItemMap, getThemeForTarget, applyThemeDirect, applyBackgroundDirectly, themeBackgroundBindings, escapeHtml } = options;
     function getParsedThemes() {
@@ -273,10 +274,8 @@ export function initAutoTheme(options) {
     const closeTmDaynightBtn = daynightModal ? daynightModal.querySelector('#close-tm-daynight-modal') : null;
     const saveTmDaynightBtn = daynightModal ? daynightModal.querySelector('#save-tm-daynight-btn') : null;
     const clearTmDaynightBtn = daynightModal ? daynightModal.querySelector('#clear-tm-daynight-btn') : null;
-    if (daynightModal && daynightModal.parentElement !== document.body) {
-        daynightModal.style.display = 'none';
-        document.body.appendChild(daynightModal);
-    }
+    if (daynightModal)
+        bindDialog(daynightModal);
     function openDayNightPairModal(themeName) {
         currentTargetThemeForPair = themeName;
         if (!daynightModal)
@@ -334,7 +333,8 @@ export function initAutoTheme(options) {
             daySelect.value = targetDay;
         if (nightSelect)
             nightSelect.value = targetNight;
-        daynightModal.style.display = 'flex';
+        document.body.append(daynightModal);
+        daynightModal.showModal();
         if (window.jQuery?.fn?.select2) {
             $([nightSelect, daySelect]).select2({
                 dropdownParent: $(daynightModal).find('.tm-modal-content'),
@@ -349,7 +349,7 @@ export function initAutoTheme(options) {
     if (closeTmDaynightBtn) {
         closeTmDaynightBtn.addEventListener('click', () => {
             if (daynightModal)
-                daynightModal.style.display = 'none';
+                daynightModal.close();
         });
     }
     if (saveTmDaynightBtn) {
@@ -393,7 +393,7 @@ export function initAutoTheme(options) {
                 updateThemeItemDayNightState(finalNight);
             updateThemeItemDayNightState(currentTargetThemeForPair);
             toastr.success(`${__xT("G1cAcLIB1fSq7HDIM_Wk34qVIRliV6Vjb8JQx5F8aF5Bnp")}${finalDay}${__xT("IaeiS3O2jZr_JZWvh0p")}${finalNight}`);
-            daynightModal.style.display = 'none';
+            daynightModal.close();
         });
     }
     if (clearTmDaynightBtn) {
@@ -413,17 +413,15 @@ export function initAutoTheme(options) {
             else {
                 toastr.info(__xT("v6opV2-p5CBGa5SLbYxHHI0tvp1iKBNN"));
             }
-            daynightModal.style.display = 'none';
+            daynightModal.close();
         });
     }
     const autoThemeBtn = managerPanel ? managerPanel.querySelector('#auto-theme-settings-btn') : null;
     const autoThemeModal = managerPanel ? managerPanel.querySelector('#auto-theme-modal') : null;
     const closeAutoThemeModalBtn = autoThemeModal ? autoThemeModal.querySelector('#close-auto-theme-modal') : null;
     const saveAutoThemeBtn = autoThemeModal ? autoThemeModal.querySelector('#save-auto-theme-btn') : null;
-    if (autoThemeModal && autoThemeModal.parentElement !== document.body) {
-        autoThemeModal.style.display = 'none';
-        document.body.appendChild(autoThemeModal);
-    }
+    if (autoThemeModal)
+        bindDialog(autoThemeModal);
     function populateAutoThemePairsList() {
         if (!autoThemeModal)
             return;
@@ -539,7 +537,8 @@ export function initAutoTheme(options) {
             if (timeSettings)
                 timeSettings.style.display = autoThemeSettings.mode === 'time' ? 'block' : 'none';
             populateAutoThemeDropdowns();
-            autoThemeModal.style.display = 'flex';
+            document.body.append(autoThemeModal);
+            autoThemeModal.showModal();
         });
         autoThemeModal.querySelectorAll('input[name="auto-theme-mode"]').forEach(radio => {
             radio.addEventListener('change', (e) => {
@@ -552,7 +551,7 @@ export function initAutoTheme(options) {
     if (closeAutoThemeModalBtn) {
         closeAutoThemeModalBtn.addEventListener('click', () => {
             if (autoThemeModal)
-                autoThemeModal.style.display = 'none';
+                autoThemeModal.close();
         });
     }
     if (saveAutoThemeBtn && autoThemeModal) {
@@ -576,7 +575,7 @@ export function initAutoTheme(options) {
             localStorage.setItem(AUTO_THEME_KEY, JSON.stringify(autoThemeSettings));
             updateManualToggleBtnVisibility();
             toastr.success(__xT("pg5n1FkOldcWTSaSw5hImJ4xqizvyXVV"));
-            autoThemeModal.style.display = 'none';
+            autoThemeModal.close();
             currentAutoThemeState = null;
             applyAutoThemeLoop();
         });

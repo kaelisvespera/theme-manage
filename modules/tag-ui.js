@@ -1,6 +1,6 @@
-import { T as __xT, R as __xR } from "./textTable.js?v=2.9.1";
-import { organize } from "./theme-tools.js?v=2.9.1";
-import { reorderTags as defaultReorderTags } from "./tag-manager.js?v=2.9.1";
+import { T as __xT, R as __xR } from "./textTable.js?v=2.9.2";
+import { organize } from "./theme-tools.js?v=2.9.2";
+import { reorderTags as defaultReorderTags } from "./tag-manager.js?v=2.9.2";
 export function initTagUI(config) {
     const { loadThemeTags, saveThemeTags, isSubtagsEnabled, getValidInstalledThemeNames = () => new Set(), escapeHtml, getAdaptivePopoverBg = () => 'rgba(28, 28, 36, 0.98)', softRefreshUI = () => { }, applyKeywordMappings = () => { }, openAutoGroupWizard = () => { }, callGenericPopup, toastr, ENABLE_SUBTAGS_KEY = 'themeManager_enableSubtags', getIsBatchEditMode = () => false, getSelectedForBatch = () => new Set(), resetBatchSelection = () => { }, reorderTags = defaultReorderTags } = config;
     async function openTagKeywordsModal(tag, onSave) {

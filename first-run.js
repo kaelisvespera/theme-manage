@@ -1,11 +1,12 @@
-import { T as __xT } from "./modules/textTable.js?v=2.9.1";
+import { T as __xT } from "./modules/textTable.js?v=2.9.2";
+import { withDismiss } from "./modules/theme-tools.js?v=2.9.2";
 (function () {
     'use strict';
     setTimeout(async () => {
         try {
             if (typeof SillyTavern === 'undefined' || !SillyTavern.getContext)
                 return;
-            const { callGenericPopup } = SillyTavern.getContext();
+            const callGenericPopup = withDismiss(SillyTavern.getContext().callGenericPopup);
             if (!callGenericPopup)
                 return;
             const shownKey = 'themeManager_firstRunNotificationShown';

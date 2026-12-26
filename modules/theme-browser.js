@@ -1,7 +1,7 @@
-import { T as __xT } from "./textTable.js?v=2.9.1";
-import { classify, families, palette, sampleImage } from "./theme-palette.js?v=2.9.1";
-import { sheet, accountPanel } from "./theme-tools.js?v=2.9.1";
-import { metadata, readImages, remapImages } from "./preview-store.js?v=2.9.1";
+import { T as __xT } from "./textTable.js?v=2.9.2";
+import { classify, families, palette, sampleImage } from "./theme-palette.js?v=2.9.2";
+import { sheet, accountPanel } from "./theme-tools.js?v=2.9.2";
+import { metadata, readImages, remapImages } from "./preview-store.js?v=2.9.2";
 const icon = (id, fa, tip) => '<button class="menu_button" type="button" id="tm-' + id +
     '" title="' + tip + '" aria-label="' + tip + '"><i class="fa-solid fa-' + fa + '"></i></button>';
 export const toolbar = `
@@ -87,12 +87,6 @@ function showColors(trigger, steps, filter, commit) {
     }
     draw();
     dialog.addEventListener('click', event => {
-        if (event.target === dialog) {
-            const r = dialog.getBoundingClientRect();
-            if (event.clientY < r.top || event.clientY > r.bottom || event.clientX < r.left || event.clientX > r.right)
-                close();
-            return;
-        }
         const button = event.target.closest('button');
         if (!button)
             return;
@@ -276,7 +270,7 @@ export function createBrowser({ panel, catalog, bindings, active, rerender, loca
     }
     async function preview(name) {
         try {
-            const { managePreviews } = await import("./preview-manager.js?v=2.9.1");
+            const { managePreviews } = await import("./preview-manager.js?v=2.9.2");
             managePreviews({ name, catalog, drawPreview, bindings, sampleBackground, refresh });
         }
         catch {
@@ -348,7 +342,10 @@ export function createBrowser({ panel, catalog, bindings, active, rerender, loca
     $('current-preview').addEventListener('click', () => preview(active()));
     $('library').addEventListener('click', () => preview(null));
     $('account').addEventListener('click', accountPanel);
-    $('updates').addEventListener('click', () => sheet(__xT("Ogvi35n0Jw_3-FLQ"), __xT("grScsvxjJHhxCapkvJPKcG3ju-L133MvIfWmCLl2tLU1nhUh2MkqSixALLByH6ylFhp5SZRTk9JTWg9UUJsWpt2dZ5derrGCT3rzK4XEOCJVwcstTeDfHcizmd6QGTXpRMKk64f1LZ3hB1pKqwQbfowZA0fU8OhlgsJTW771P6lUrDJSSiKmV4eS8hLJS72q13axZZaHwwzZ_4wPmaworXE513LBQJiHmnBMGasyKipus2DKFp8Mt2hej7tAtyH2YXEP8HmS2MQpjkiYe0tjSAalZOLLEBinCw_no9vpclBNrcowKjXj6oRpLwSeYoQBILqvf2GmufZSUjSEJNKCaadaGZsGMZbjv84uoiIsS5qaNilz-TKHsCmvmW3p3nt1o2oc9-83F_2YRkeWB4z5ODIqmB2Sw9IR_eZBxb_Jnvy5KFOprcZjXgIadnBD1pSfv3Ch8I8cLYPOcZe1bgfLCOsiBN0JtqahF21Jml0-YngAhK2s7K6esWpVz88eyTRY0xflDVEgTbTZc6jA0v3QxE4sdDqig2ZH5e1L8vFnpRqr-nw_jr3YUS9Nwv8zBWpoj5nvxoMcTXR6ldATKPMrbjpMOESbTAR1l3f-WahGe0F8xymLekA6-Vzx6C5bwu5FHCeK1iGZOYyWxLWAyLozMEXx36Q63rrXzEWZm_VwCBpTcRLdscJP4kASETbyref9clr4oEUpUlPw4kg9ebP0f-vYbV0P91ZY_EL9G8Z6OWhC-15ZvY8axGe6Uf1y-slxwQNSYnlzivrp1psUXx2AjgQEZp0vSYC5jUSbEQLZ6Zmd7B7tPJEoZjQfzGNJZG3d9tkffMrCJbMYirB4bQkEHo2rKGKV8kx72TWIxewdo5cPlcyQPU6NNojlGLWaKrA9j67wWr3NWdGy9_KQzl4IuE2CL0yTMxLrMeFHHOAIokWGohru2T6E6hYC3ciqRv1lMZhMrRGUz13cVqiM55qlVA6880GQHSsuoVuXQfjF0Hd3IZK73EnCUYlQwYNZUu4yOg3AJ0Wl72XVQtXD8lE8Coqk6R_mE6T46WUL5OeZEYqyHvu5ZMQB2skh-zgFYM8z9ow9azAc4svWapr_rKp0hnK2qbtLIK63Co3A646AO5erIRhZbPL0GR09N8cvcsl0437mke99lVmt0F668vPvzfzNlbDZEgXm6ocrf3XV0g2wtcBkU7mCxlG0DduzJFFS0eMkpNNIRFA0mQov9UdimtK9Dpplw_tZr-Gw8z2DVCSs-tkPClL5Hk1ct-tdFKsj")));
+    $('updates').addEventListener('click', () => {
+        const { dialog } = sheet(__xT("Ogvi35n0Jw_3-FLQ"), __xT("nPacTkiUCtxDC31HdSGrYQnntCYnbiC52wPG0qQh_IeIx_PwSfqeh5waLkrUZi4AkOo1jh8bDrlQxqoKVo4fH1yV04vP35-44B9g4gzXjHFxjVDSIV27DdUnWGrBTpWDiFJb16fvmYPtbFVXvCJ-R8AKos9_8LKcw628FaLW6x7k7y9Qv0x-7lT_YUhtDwD7tmuq6gmDXzwGon0wFBH-i7e_hFJgjJGjgmwADi0ajTMgUqd1ltMHn7y0r_qCxLsQviV72_U0ADCJiStSoWBlWaY4NVdQzETa6EX5zTl_J4PrWJBsKh4aswD2Sk9RlXCZpNb4H68zKkgRLQjxXlMMYRvKl4VNW4-3POrnHMaDg2an3wDokbrVBQziTd0HbR77kFBj1lpfXHlM1G6FJqS9CxYKTQq5vRuuHjgFZ_pBI_LAX2Ee7CEqenTG7ItWqoQDuRQHJWW9lK4ede00KjtHmNU293Df7ocm8lH41dJV4Psrflo0VHDEMJlxszaH8G3kqKu8xkNdMSaJHalwY6zEIlODdo5zpIQa-DP7kYv3yyKy1H3FVZ9Owfv5UdcFAQ1aZNU7QXvP8OKjCANVvfgffGuOlHCerBey_TzCCCp0R_AMMfQ-uQjF64WgxBdSs-Ta0A4Hitktg_Now0Apqf16oaA37yZ3vkbaXjmDQjoPD2NIRP0yKovqpf-r_1N3sCoScNT1A14VwvvyZs6kuB1TSJbrqgFC_7jfkxy1yKxugz74AdTdqi3Pl0gW78MLNgrWlQEqAr8ZRWbrV690CjPSbm8gAaZqaoqYBlIgiQcPI2t9dUs71ns-qGT0yBYVtCbQaGqCJkP58Y3-u8CZzRAXPMPc8Kbok3Bw-nGkMtX61dowH2eqB0rGDtHFV2tMBZUbmR3eoPcDrRIllqj7"));
+        dialog.classList.add('tm-release-notes');
+    });
     $('locate').addEventListener('click', () => locate(active()));
     $('return').addEventListener('click', () => locate(null));
     document.addEventListener('visibilitychange', redraw);
